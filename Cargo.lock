@@ -92,6 +92,7 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tessryn-types",
 ]
 
 [[package]]
@@ -116,6 +117,16 @@ dependencies = [
 name = "tessryn-reactivity"
 version = "0.0.0"
 dependencies = [
+ "tessryn-types",
+]
+
+[[package]]
+name = "tessryn-registry"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "tessryn-contracts",
+ "tessryn-core",
  "tessryn-types",
 ]
 

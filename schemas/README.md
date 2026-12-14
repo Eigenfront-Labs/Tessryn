@@ -24,6 +24,16 @@ Rejections use stable, namespaced codes. A released code keeps its meaning and i
 | `contract.pass-without-evidence` | A requirement reports `pass` with no evidence. |
 | `contract.status-without-diagnostic` | A reply reports `error` or `blocked` without a diagnostic saying why. |
 
+The full list of codes, including the `registry.*` codes below, is generated into [`docs/diagnostics.md`](../docs/diagnostics.md).
+
+## Component registry
+
+`tessryn-registry components` prints the registry: an envelope whose `data` lists every public component with its props, defaults, events, accessibility role, stability and supported platforms. It is generated from the compiled `component!` declarations, never by parsing source. `parse_registry` checks the envelope, then the registry rules: valid and unique IDs, a summary for every component, prop and event, defaults that match their kind, and events named `on_…`. A broken rule fails with a `registry.*` code.
+
+## Cargo adapter
+
+`diagnostics_from_cargo` turns `cargo build --message-format=json` output into diagnostics with source locations: `rustc.<code>` for coded compiler errors, `rustc.<lint>` and `clippy.<lint>` for lints. `v0.1/cargo/broken-crate.jsonl` is real Cargo output from a small crate, with its path replaced by `/workspace/broken`.
+
 ## Fixtures
 
 `v0.1/fixtures/` holds one file per case. `crates/tessryn-contracts/tests/fixtures.rs` lists the expected outcome for each file and fails if a file has no expectation. To add a case, add the file and its line in that test.

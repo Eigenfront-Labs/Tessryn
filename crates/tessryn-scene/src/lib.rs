@@ -29,3 +29,39 @@ pub use scene::{
     Command, DAMAGE_MARGIN, Damage, Group, SCENE_VERSION, Scene, SceneBuilder, SceneError,
 };
 pub use tessryn_types::ImageId;
+
+use tessryn_types::DiagnosticLevel::Error;
+
+/// Every diagnostic code the scene, image store and reference renderer report.
+pub const DIAGNOSTICS: &[tessryn_types::DiagnosticDoc] = &[
+    tessryn_types::DiagnosticDoc {
+        code: "scene.invalid",
+        level: Error,
+        summary: "A drawing had non-finite geometry, a negative size, an opacity outside 0 to 1, or unbalanced groups; the previous scene was kept.",
+        fix: "Check the values the paint function returns.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "image.invalid",
+        level: Error,
+        summary: "Image pixel data didn't match its width and height.",
+        fix: "Pass exactly width x height x 4 bytes of RGBA8 data.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "image.over-budget",
+        level: Error,
+        summary: "Adding an image would exceed the image store's byte budget.",
+        fix: "Remove unused images first, or raise the budget deliberately.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "render.stale-resource",
+        level: Error,
+        summary: "A scene names an image that was removed; nothing was drawn.",
+        fix: "Rebuild the scene after removing an image, or keep the image until no scene uses it.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "render.target-size",
+        level: Error,
+        summary: "The render target's pixel size doesn't match the scene at the renderer's scale.",
+        fix: "Create the target with the size the renderer reports for the scene.",
+    },
+];

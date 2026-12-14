@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/tessryn-contracts", "crates/tessryn-core", "crates/tessryn-layout", "crates/tessryn-reactivity", "crates/tessryn-scene", "crates/tessryn-semantics", "crates/tessryn-types"]
+members = ["crates/tessryn-contracts", "crates/tessryn-core", "crates/tessryn-layout", "crates/tessryn-reactivity", "crates/tessryn-registry", "crates/tessryn-scene", "crates/tessryn-semantics", "crates/tessryn-types"]
 resolver = "3"
 
 [workspace.package]

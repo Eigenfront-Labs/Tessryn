@@ -14,9 +14,11 @@
 #![warn(missing_docs)]
 
 mod arena;
+mod diagnostics;
 mod geometry;
 mod keyed;
 
 pub use arena::{Arena, ArenaId, ImageId, NodeId, RawId};
+pub use diagnostics::{DiagnosticDoc, DiagnosticLevel};
 pub use geometry::{Insets, Point, Rect, Size, Transform};
 pub use keyed::{DuplicateKeys, Placement, Reconciliation, reconcile};

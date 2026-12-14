@@ -43,6 +43,7 @@
 #![warn(missing_docs)]
 
 mod clock;
+pub mod component;
 mod composer;
 mod message;
 
@@ -56,3 +57,34 @@ pub use tessryn_reactivity::{ReactiveError, Runtime, ScopeId, Signal};
 pub use tessryn_scene as scene;
 pub use tessryn_semantics as semantics;
 pub use tessryn_types::{NodeId, Point, Rect, Size};
+
+use tessryn_types::DiagnosticLevel::{Error, Warning};
+
+/// Every diagnostic code the composer itself emits. It also forwards
+/// [`layout::DIAGNOSTICS`] and [`scene::DIAGNOSTICS`] codes.
+pub const DIAGNOSTICS: &[tessryn_types::DiagnosticDoc] = &[
+    tessryn_types::DiagnosticDoc {
+        code: "phase.write-during-phase",
+        level: Error,
+        summary: "Composition, layout or paint tried to write state; the write was refused.",
+        fix: "Write state from event handlers, effects or messages, never while describing the UI.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "compose.duplicate-key",
+        level: Error,
+        summary: "Two siblings of the same kind have the same key, so their identity is ambiguous.",
+        fix: "Use a key that is unique among siblings, such as a database ID.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "compose.remember-order-changed",
+        level: Warning,
+        summary: "A node called remember in a different order or type than last time, so its state was reset.",
+        fix: "Call remember unconditionally and in the same order on every composition.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "frame.clock-went-backwards",
+        level: Warning,
+        summary: "A frame was given an earlier time than the frame before; the previous time was used.",
+        fix: "Pass a monotonic clock to Composer::frame.",
+    },
+];

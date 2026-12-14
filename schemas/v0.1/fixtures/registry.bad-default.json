@@ -1,0 +1,60 @@
+{
+  "schema_version": "0.1",
+  "request_id": "reg-1",
+  "status": "ok",
+  "sdk_revision": "c5b0227",
+  "target": "aarch64-apple-darwin",
+  "capabilities": [
+    "registry"
+  ],
+  "diagnostics": [],
+  "next_cursor": null,
+  "data": {
+    "sdk_version": "0.0.0",
+    "features": [],
+    "components": [
+      {
+        "id": "tessryn.widgets.Checkbox",
+        "name": "Checkbox",
+        "summary": "A box the user can tick, with a label.",
+        "role": "checkbox",
+        "stability": "experimental",
+        "since": "0.1.0",
+        "platforms": [
+          "android",
+          "ios",
+          "macos"
+        ],
+        "props": [
+          {
+            "name": "label",
+            "kind": "text",
+            "required": true,
+            "summary": "What the checkbox controls."
+          },
+          {
+            "name": "checked",
+            "kind": "bool",
+            "required": false,
+            "default": "no",
+            "summary": "Whether it is ticked."
+          },
+          {
+            "name": "tint",
+            "kind": "color",
+            "required": false,
+            "default": "#1f6f6bff",
+            "summary": "Colour of the tick."
+          }
+        ],
+        "events": [
+          {
+            "name": "on_toggle",
+            "payload": "bool",
+            "summary": "Fired with the new state when tapped."
+          }
+        ]
+      }
+    ]
+  }
+}

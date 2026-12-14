@@ -40,6 +40,14 @@ pub enum ContractError {
         /// The requirement.
         requirement_id: String,
     },
+    /// A component registry breaks one of its rules. `code` is one of
+    /// [`REGISTRY_CODES`](crate::REGISTRY_CODES).
+    InvalidRegistry {
+        /// The stable code.
+        code: &'static str,
+        /// What's wrong, naming the component and member.
+        message: String,
+    },
     /// A reply reports `error` or `blocked` without a diagnostic explaining why.
     StatusWithoutDiagnostic {
         /// The status reported.
@@ -60,7 +68,8 @@ pub const ERROR_CODES: &[&str] = &[
 ];
 
 impl ContractError {
-    /// The stable code for this error, one of [`ERROR_CODES`].
+    /// The stable code for this error, one of [`ERROR_CODES`] or
+    /// [`REGISTRY_CODES`](crate::REGISTRY_CODES).
     pub fn code(&self) -> &'static str {
         match self {
             Self::MalformedJson { .. } => ERROR_CODES[0],
@@ -70,13 +79,14 @@ impl ContractError {
             Self::InvalidDocument { .. } => ERROR_CODES[4],
             Self::PassWithoutEvidence { .. } => ERROR_CODES[5],
             Self::StatusWithoutDiagnostic { .. } => ERROR_CODES[6],
+            Self::InvalidRegistry { code, .. } => code,
         }
     }
 
     /// This error as an error-severity [`Diagnostic`], for reporting in an envelope.
     pub fn to_diagnostic(&self) -> Diagnostic {
-        let code =
-            DiagnosticCode::new(self.code()).expect("ERROR_CODES are valid diagnostic codes");
+        let code = DiagnosticCode::new(self.code())
+            .expect("ERROR_CODES and REGISTRY_CODES are valid diagnostic codes");
         let mut d = Diagnostic::new(code, Severity::Error, self.to_string());
         if let Self::UnsupportedVersion { found, supported } = self {
             d.details = serde_json::json!({ "found": found.to_string(), "supported": supported.to_string() });
@@ -104,6 +114,7 @@ impl fmt::Display for ContractError {
                 f,
                 "requirement {requirement_id} reports pass without evidence"
             ),
+            Self::InvalidRegistry { message, .. } => write!(f, "invalid registry: {message}"),
             Self::StatusWithoutDiagnostic { status } => write!(
                 f,
                 "status `{}` needs at least one diagnostic explaining it",

@@ -8,7 +8,8 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 use tessryn_contracts::{
-    Envelope, RequirementResult, Status, Verdict, parse_envelope, parse_requirement_result,
+    Envelope, PropKind, RequirementResult, Severity, Status, Verdict, diagnostics_from_cargo,
+    parse_envelope, parse_registry, parse_requirement_result,
 };
 
 /// What a fixture must produce: `None` to be accepted, or the expected error code.
@@ -52,6 +53,33 @@ const EXPECTED: &[(&str, Option<&str>)] = &[
         "requirement.unknown-verdict.json",
         Some("contract.invalid-document"),
     ),
+    ("registry.ok.json", None),
+    (
+        "registry.duplicate-component.json",
+        Some("registry.duplicate-component"),
+    ),
+    ("registry.invalid-id.json", Some("registry.invalid-id")),
+    (
+        "registry.missing-summary.json",
+        Some("registry.missing-summary"),
+    ),
+    ("registry.bad-default.json", Some("registry.bad-default")),
+    (
+        "registry.required-with-default.json",
+        Some("registry.bad-default"),
+    ),
+    (
+        "registry.duplicate-member.json",
+        Some("registry.duplicate-member"),
+    ),
+    (
+        "registry.bad-event-name.json",
+        Some("registry.bad-event-name"),
+    ),
+    (
+        "registry.unknown-prop-kind.json",
+        Some("contract.invalid-document"),
+    ),
 ];
 
 fn dir() -> PathBuf {
@@ -69,8 +97,10 @@ fn outcome(name: &str) -> Option<String> {
         parse_envelope::<Value>(&json).err()
     } else if name.starts_with("requirement.") {
         parse_requirement_result(&json).err()
+    } else if name.starts_with("registry.") {
+        parse_registry(&json).err()
     } else {
-        panic!("fixture {name} must start with envelope. or requirement.");
+        panic!("fixture {name} must start with envelope., requirement. or registry.");
     };
     err.map(|e| e.code().to_owned())
 }
@@ -134,4 +164,57 @@ fn accepted_fixtures_decode_the_expected_values() {
     let not_pass = parse_requirement_result(&read("requirement.blocked.json")).unwrap();
     assert_eq!(not_pass.status, Verdict::Blocked);
     assert!(!not_pass.status.is_success());
+}
+
+#[test]
+fn the_registry_fixture_decodes_and_round_trips() {
+    let reg = parse_registry(&read("registry.ok.json")).unwrap();
+    let c = &reg.data.components[0];
+    assert_eq!(
+        (c.id.as_str(), c.role.as_deref()),
+        ("tessryn.widgets.Checkbox", Some("checkbox"))
+    );
+    assert_eq!(c.props[2].kind, PropKind::Color);
+    let again = parse_registry(&reg.to_json().unwrap()).unwrap();
+    assert_eq!(reg, again);
+}
+
+/// Real `cargo build --message-format=json` output from a small crate: one build with an
+/// unused variable, one with a type error, and a line that isn't JSON.
+#[test]
+fn cargo_json_becomes_source_linked_diagnostics() {
+    let output = fs::read_to_string(dir().join("../cargo/broken-crate.jsonl")).unwrap();
+    let ds = diagnostics_from_cargo(&output, Some("/workspace/broken"));
+    let summary: Vec<_> = ds
+        .iter()
+        .map(|d| {
+            (
+                d.code.as_str(),
+                d.severity,
+                d.source
+                    .as_ref()
+                    .map(|s| (s.file.as_str(), s.line, s.column)),
+            )
+        })
+        .collect();
+    assert_eq!(
+        summary,
+        [
+            (
+                "rustc.unused-variables",
+                Severity::Warning,
+                Some(("src/main.rs", 2, 9))
+            ),
+            ("cargo.malformed-message", Severity::Warning, None),
+            ("rustc.e0308", Severity::Error, Some(("src/main.rs", 3, 18))),
+        ],
+        "artifact lines and the summary note are skipped"
+    );
+    assert_eq!(
+        ds[0].hint.as_deref(),
+        Some("if this is intentional, prefix it with an underscore: `_unused`")
+    );
+    assert_eq!(ds[2].message, "mismatched types");
+    assert_eq!(ds[2].phase.as_deref(), Some("compile"));
+    assert_eq!(ds[2].details["label"], "expected `u32`, found `&str`");
 }

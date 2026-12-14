@@ -28,3 +28,39 @@ pub use constraints::{Constraints, InvalidConstraints};
 pub use engine::{Geometry, LayoutDiagnostic, LayoutPass, LayoutTree};
 pub use spec::{Align2, Arrange, CrossAlign, LayoutKind, LayoutSpec, Linear, Modifier};
 pub use text::{FixedAdvance, TextMeasurer, TextMetrics, TextStyle};
+
+use tessryn_types::DiagnosticLevel::{Error, Warning};
+
+/// Every diagnostic code layout emits. Layout always finishes, using a safe fallback.
+pub const DIAGNOSTICS: &[tessryn_types::DiagnosticDoc] = &[
+    tessryn_types::DiagnosticDoc {
+        code: "layout.fill-in-unbounded",
+        level: Warning,
+        summary: "A node asked to fill an axis that has no maximum, so the fill was ignored.",
+        fix: "Give the parent a bounded size on that axis, or use a fixed size instead of fill.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "layout.weight-in-unbounded",
+        level: Warning,
+        summary: "A row or column has weighted children but no maximum on its main axis, so the weights were ignored.",
+        fix: "Bound the row's width or the column's height, or remove the weights.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "layout.scroll-unbounded",
+        level: Warning,
+        summary: "A scroll container or lazy column got an unbounded height, so it can't scroll.",
+        fix: "Give the scroll container a fixed or filled height inside a bounded parent.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "layout.invalid-modifier",
+        level: Error,
+        summary: "A padding or size modifier had a negative, NaN or infinite value, so it was ignored.",
+        fix: "Pass finite, non-negative lengths to padding and size modifiers.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "layout.invalid-text-style",
+        level: Error,
+        summary: "Text had a zero, negative or non-finite font size or line height, so it was laid out as empty.",
+        fix: "Use a positive font size and line height.",
+    },
+];

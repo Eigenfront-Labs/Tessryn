@@ -19,6 +19,28 @@ use tessryn_types::{NodeId, Rect};
 /// Material recommends 48 dp).
 pub const MIN_TOUCH_TARGET: f32 = 44.0;
 
+/// Every diagnostic code [`SemanticTree::validate`] reports.
+pub const DIAGNOSTICS: &[tessryn_types::DiagnosticDoc] = &[
+    tessryn_types::DiagnosticDoc {
+        code: "semantics.missing-label",
+        level: tessryn_types::DiagnosticLevel::Error,
+        summary: "A button, checkbox or text field has no label, so screen readers can't announce it.",
+        fix: "Give the control a label that says what it does.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "semantics.small-touch-target",
+        level: tessryn_types::DiagnosticLevel::Warning,
+        summary: "An enabled control is smaller than 44x44 logical units, which is hard to tap.",
+        fix: "Increase the control's size or padding to at least 44x44.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "semantics.duplicate-test-id",
+        level: tessryn_types::DiagnosticLevel::Error,
+        summary: "Two nodes share a test ID, so tests can't tell them apart.",
+        fix: "Make each test ID unique on the screen.",
+    },
+];
+
 /// What a node is, for assistive technology.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum Role {
