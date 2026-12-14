@@ -10,6 +10,7 @@ use std::sync::mpsc::{self, Receiver, SyncSender};
 
 use tessryn_layout::{Constraints, FixedAdvance, Geometry, LayoutSpec, LayoutTree, TextMeasurer};
 use tessryn_reactivity::{ReactiveError, Runtime, ScopeId, Signal, Watcher};
+use tessryn_scene::{Damage, Drawing, Group, Scene};
 use tessryn_semantics::{SemanticTree, Semantics};
 use tessryn_types::{Arena, NodeId, Point, Rect, Size};
 
@@ -125,7 +126,7 @@ pub struct CoreDiagnostic {
 }
 
 /// What one frame did. Counters are per frame.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct FrameReport {
     /// Frame number, starting at 1.
     pub frame: u64,
@@ -142,8 +143,12 @@ pub struct FrameReport {
     pub painted: usize,
     /// Semantics functions run.
     pub semantics_updated: usize,
-    /// Whether any paint output changed, so the host must render and present.
+    /// Whether the scene differs from the last frame's, so the host must render and
+    /// present.
     pub scene_changed: bool,
+    /// The part of the surface that changed. [`Damage::Full`] on the first frame and
+    /// after a resize.
+    pub damage: Damage,
     /// Whether any semantics output changed, so the accessibility tree must update.
     pub semantics_changed: bool,
     /// Nodes created.
@@ -166,7 +171,8 @@ impl FrameReport {
 }
 
 type ContentFn = Rc<dyn Fn(&mut ComposeCx<'_>)>;
-type WorkFn = Rc<dyn Fn(&Runtime) -> Rc<dyn Any>>;
+/// Layout, paint or semantics work. Paint gets the node's laid-out size.
+type WorkFn = Rc<dyn Fn(&Runtime, Size) -> Rc<dyn Any>>;
 type EqFn = fn(&dyn Any, &dyn Any) -> bool;
 type Handler = Rc<dyn Fn(&Runtime, Box<dyn Any + Send>)>;
 type PendingEffect = (NodeId, Box<dyn FnMut(&Runtime, ScopeId)>);
@@ -244,6 +250,11 @@ struct Tree {
     /// Lazy lists and the viewport height their last composition used.
     lazy: HashMap<NodeId, f32>,
     root: Option<NodeId>,
+    /// The last committed scene; `None` before the first frame.
+    scene: Option<Arc<Scene>>,
+    /// Set when the tree's shape or a layout spec changed, which can change the scene
+    /// without any paint output changing or any node moving.
+    scene_dirty: bool,
 }
 
 impl Tree {
@@ -323,6 +334,8 @@ impl Composer {
             text: Box::new(FixedAdvance::default()),
             lazy: HashMap::new(),
             root: None,
+            scene: None,
+            scene_dirty: false,
         };
         let root = create_node(
             &rt,
@@ -407,6 +420,10 @@ impl Composer {
         for phase in [Phase::Paint, Phase::Semantics] {
             run_simple_phase(rt, tree, phase);
         }
+        if tree.report.scene_changed || tree.scene_dirty || tree.scene.is_none() {
+            tree.scene_dirty = false;
+            commit_scene(tree);
+        }
         for (node, effect) in std::mem::take(&mut tree.pending_effects) {
             let Some(scope) = tree.nodes.get(node).map(|n| n.scope) else {
                 continue;
@@ -468,6 +485,15 @@ impl Composer {
     pub fn output<T: Clone + 'static>(&self, node: NodeId, phase: Phase) -> Option<T> {
         let slot = self.tree.nodes.get(node)?.work[phase.work_slot()?].as_ref()?;
         slot.output.as_ref()?.downcast_ref::<T>().cloned()
+    }
+
+    /// The scene committed by the last frame. It is immutable: a renderer can keep it
+    /// while the next frame is built.
+    pub fn scene(&self) -> Arc<Scene> {
+        self.tree
+            .scene
+            .clone()
+            .unwrap_or_else(|| Arc::new(Scene::empty(Size::ZERO)))
     }
 
     /// The node's laid-out geometry from the last frame.
@@ -568,6 +594,7 @@ fn create_node(
         node.compose_watcher = Some(watcher);
     }
     tree.layout.insert(id, parent);
+    tree.scene_dirty = true;
     tree.report.mounted += 1;
     id
 }
@@ -589,6 +616,7 @@ fn unmount(rt: &Runtime, tree: &mut Tree, id: NodeId) {
     tree.pending_effects
         .retain(|(n, _)| removed.iter().all(|(r, _)| r != n));
     tree.report.unmounted += removed.len();
+    tree.scene_dirty = true;
     tree.layout.remove(id);
     for (n, _) in &removed {
         tree.lazy.remove(n);
@@ -657,6 +685,9 @@ fn compose_node(rt: &Runtime, tree: &mut Tree, id: NodeId) {
     }
     tree.layout.set_children(id, new_children.clone());
     if let Some(node) = tree.nodes.get_mut(id) {
+        if node.children != new_children {
+            tree.scene_dirty = true;
+        }
         node.children = new_children;
     }
     tree.report.composed += 1;
@@ -672,7 +703,8 @@ fn run_work(rt: &Runtime, tree: &mut Tree, id: NodeId, phase: Phase) -> bool {
         return false;
     };
     let (run, watcher) = (slot.run.clone(), slot.watcher);
-    let Ok(value) = rt.track(watcher, |rt| run(rt)) else {
+    let size = tree.layout.geometry(id).map_or(Size::ZERO, |g| g.size);
+    let Ok(value) = rt.track(watcher, |rt| run(rt, size)) else {
         return false;
     };
     let report = &mut tree.report;
@@ -706,7 +738,9 @@ fn run_layout(rt: &Runtime, tree: &mut Tree) {
     for _ in 0..3 {
         let dirty = tree.dirty.borrow_mut().take(Phase::Layout);
         for node in alive_sorted(tree, dirty) {
-            run_work(rt, tree, node, Phase::Layout);
+            if run_work(rt, tree, node, Phase::Layout) {
+                tree.scene_dirty = true;
+            }
             let spec = output_of::<LayoutSpec>(tree, node, Phase::Layout).unwrap_or_default();
             tree.layout.set_spec(node, spec);
         }
@@ -745,6 +779,60 @@ fn run_layout(rt: &Runtime, tree: &mut Tree) {
             if tree.nodes.contains(node) {
                 compose_node(rt, tree, node);
             }
+        }
+    }
+}
+
+/// Builds an immutable scene from every node's drawing and geometry, then records what
+/// changed since the last scene. An invalid drawing keeps the last scene and reports a
+/// diagnostic, so one bad node can't blank the screen.
+fn commit_scene(tree: &mut Tree) {
+    let Some(root) = tree.root else { return };
+    let size = tree.layout.geometry(root).map_or(Size::ZERO, |g| g.size);
+    let mut builder = Scene::builder(size);
+    let mut stack = vec![(root, false)];
+    while let Some((id, close)) = stack.pop() {
+        if close {
+            builder.pop();
+            continue;
+        }
+        let Some(g) = tree.layout.geometry(id) else {
+            continue;
+        };
+        let drawing = output_of::<Drawing>(tree, id, Phase::Paint).unwrap_or_default();
+        let clip = tree
+            .layout
+            .spec(id)
+            .is_some_and(|s| s.clips())
+            .then(|| Rect::from_size(g.size));
+        builder.push(Group {
+            node: Some(id),
+            transform: g.to_parent,
+            clip,
+            opacity: drawing.opacity,
+        });
+        for op in drawing.ops {
+            builder.draw(op);
+        }
+        stack.push((id, true));
+        if let Some(n) = tree.nodes.get(id) {
+            stack.extend(n.children.iter().rev().map(|c| (*c, false)));
+        }
+    }
+    match builder.finish() {
+        Ok(scene) => {
+            let damage = match &tree.scene {
+                Some(old) => Scene::damage(old, &scene),
+                None => Damage::Full,
+            };
+            let changed = tree.scene.as_deref() != Some(&scene);
+            tree.report.scene_changed = changed;
+            tree.report.damage = if changed { damage } else { Damage::None };
+            tree.scene = Some(Arc::new(scene));
+        }
+        Err(e) => {
+            tree.diagnose("scene.invalid", None, e.0);
+            tree.report.scene_changed = false;
         }
     }
 }
@@ -1020,9 +1108,9 @@ impl NodeBuilder<'_, '_> {
     fn work<T: PartialEq + 'static>(
         mut self,
         phase: Phase,
-        run: impl Fn(&Runtime) -> T + 'static,
+        run: impl Fn(&Runtime, Size) -> T + 'static,
     ) -> Self {
-        let run: WorkFn = Rc::new(move |rt| Rc::new(run(rt)) as Rc<dyn Any>);
+        let run: WorkFn = Rc::new(move |rt, size| Rc::new(run(rt, size)) as Rc<dyn Any>);
         if let Some(i) = phase.work_slot() {
             self.work[i] = Some((run, eq_any::<T>));
         }
@@ -1032,18 +1120,19 @@ impl NodeBuilder<'_, '_> {
     /// The node's layout: its kind and ordered modifiers. Reads here mark only layout
     /// dirty. A node without one is a top-left box around its children.
     pub fn layout(self, run: impl Fn(&Runtime) -> LayoutSpec + 'static) -> Self {
-        self.work(Phase::Layout, run)
+        self.work(Phase::Layout, move |rt, _| run(rt))
     }
 
-    /// Paint work. Its reads mark only paint dirty.
-    pub fn paint<T: PartialEq + 'static>(self, run: impl Fn(&Runtime) -> T + 'static) -> Self {
+    /// What the node draws, given its laid-out size, in its own local space. Reads here
+    /// mark only paint dirty; a resize reruns it.
+    pub fn paint(self, run: impl Fn(&Runtime, Size) -> Drawing + 'static) -> Self {
         self.work(Phase::Paint, run)
     }
 
     /// The node's semantics for accessibility and tests. Reads here mark only
     /// semantics dirty; bounds come from layout.
     pub fn semantics(self, run: impl Fn(&Runtime) -> Semantics + 'static) -> Self {
-        self.work(Phase::Semantics, run)
+        self.work(Phase::Semantics, move |rt, _| run(rt))
     }
 
     /// Adds the node, or updates the matching node from the last composition, and

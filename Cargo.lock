@@ -100,6 +100,7 @@ version = "0.0.0"
 dependencies = [
  "tessryn-layout",
  "tessryn-reactivity",
+ "tessryn-scene",
  "tessryn-semantics",
  "tessryn-types",
 ]
@@ -113,6 +114,13 @@ dependencies = [
 
 [[package]]
 name = "tessryn-reactivity"
+version = "0.0.0"
+dependencies = [
+ "tessryn-types",
+]
+
+[[package]]
+name = "tessryn-scene"
 version = "0.0.0"
 dependencies = [
  "tessryn-types",

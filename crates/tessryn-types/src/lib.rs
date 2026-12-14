@@ -17,6 +17,6 @@ mod arena;
 mod geometry;
 mod keyed;
 
-pub use arena::{Arena, ArenaId, NodeId, RawId};
+pub use arena::{Arena, ArenaId, ImageId, NodeId, RawId};
 pub use geometry::{Insets, Point, Rect, Size, Transform};
 pub use keyed::{DuplicateKeys, Placement, Reconciliation, reconcile};

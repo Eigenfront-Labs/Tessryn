@@ -5,8 +5,11 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use tessryn_core::layout::{LayoutSpec, Linear};
+use tessryn_core::scene::{Color, Damage, DrawOp, Drawing, Fill};
 use tessryn_core::semantics::Semantics;
-use tessryn_core::{Composer, FrameTime, Phase, SendError, Signal, VirtualClock};
+use tessryn_core::{
+    Composer, FrameTime, Key, NodeId, Phase, Rect, SendError, Signal, VirtualClock,
+};
 
 const VSYNC: Duration = Duration::from_nanos(16_666_667);
 
@@ -17,6 +20,32 @@ fn slot<T>() -> Rc<RefCell<Option<Signal<T>>>> {
 
 fn get<T>(slot: &Rc<RefCell<Option<Signal<T>>>>) -> Signal<T> {
     slot.borrow().expect("composed")
+}
+
+/// A drawing that records a number as a rectangle's width, so a test can check which
+/// value paint saw.
+fn mark(n: f32) -> Drawing {
+    Drawing::new().rect(Rect::new(0.0, 0.0, n, 1.0), Color::BLACK)
+}
+
+fn named(color: &str) -> Color {
+    match color {
+        "red" => Color::rgb8(255, 0, 0),
+        "blue" => Color::rgb8(0, 0, 255),
+        "green" => Color::rgb8(0, 255, 0),
+        other => panic!("no colour named {other}"),
+    }
+}
+
+/// The fill colour of a node's first draw.
+fn fill_of(ui: &Composer, node: NodeId) -> Option<Color> {
+    match ui.output::<Drawing>(node, Phase::Paint)?.ops.first()? {
+        DrawOp::Rect {
+            fill: Fill::Solid(c),
+            ..
+        } => Some(*c),
+        _ => None,
+    }
 }
 
 type Log = Rc<RefCell<Vec<String>>>;
@@ -47,7 +76,9 @@ fn card() -> Card {
             .content(move |cx| {
                 cx.node("Card")
                     .layout(move |rt| LayoutSpec::spacer().size(rt.get(width) as f32, 44.0))
-                    .paint(move |rt| rt.get(color))
+                    .paint(move |rt, size| {
+                        Drawing::new().rect(Rect::from_size(size), named(rt.get(color)))
+                    })
                     .semantics(move |rt| Semantics::text(rt.get(label)))
                     .mount();
             })
@@ -86,6 +117,12 @@ fn a_paint_only_change_skips_composition_and_layout() {
     );
     assert!(r.scene_changed);
     assert!(!r.semantics_changed);
+    assert_eq!(
+        r.damage,
+        Damage::Area(Rect::new(0.0, 0.0, 100.0, 44.0)),
+        "the card, which fills the surface"
+    );
+    assert_eq!(c.ui.scene().op_count(), 1);
 }
 
 #[test]
@@ -101,6 +138,7 @@ fn a_semantics_only_change_produces_no_scene_change() {
         !r.scene_changed,
         "pixels are unchanged, so no GPU frame is needed"
     );
+    assert_eq!(r.damage, Damage::None);
     assert!(r.semantics_changed);
 }
 
@@ -160,11 +198,8 @@ fn a_static_screen_requests_no_frames_for_sixty_seconds() {
         "coalesced into one frame"
     );
     assert_eq!(
-        c.ui.output::<&str>(
-            c.ui.children(c.ui.children(c.ui.root())[0])[0],
-            Phase::Paint
-        ),
-        Some("green")
+        fill_of(&c.ui, c.ui.children(c.ui.children(c.ui.root())[0])[0]),
+        Some(named("green"))
     );
     assert!(!c.ui.needs_frame());
 }
@@ -213,7 +248,7 @@ fn list(initial: Vec<&'static str>) -> List {
                         .unwrap();
                     });
                     cx.node("Label")
-                        .paint(move |rt| format!("{item}:{}", rt.get(checked)))
+                        .paint(move |rt, _| mark(if rt.get(checked) { 1.0 } else { 0.0 }))
                         .mount();
                 })
                 .mount();
@@ -244,8 +279,14 @@ impl List {
         ui.children(ui.root())
             .iter()
             .map(|row| {
-                ui.output::<String>(ui.children(*row)[0], Phase::Paint)
+                let Some(Key::Str(item)) = ui.key(*row) else {
+                    panic!("text key")
+                };
+                let checked = ui
+                    .output::<Drawing>(ui.children(*row)[0], Phase::Paint)
                     .unwrap()
+                    == mark(1.0);
+                format!("{item}:{checked}")
             })
             .collect()
     }
@@ -307,13 +348,15 @@ fn an_effect_write_schedules_the_next_frame_instead_of_recomposing_now() {
                 rt.set(n, 1).unwrap();
             }
         });
-        cx.node("Text").paint(move |rt| rt.get(n)).mount();
+        cx.node("Text")
+            .paint(move |rt, _| mark(rt.get(n) as f32))
+            .mount();
     });
     let first = ui.frame(FrameTime::ZERO);
     assert_eq!((first.painted, first.effects_started), (1, 1));
     assert_eq!(
-        ui.output::<u32>(ui.children(ui.root())[0], Phase::Paint),
-        Some(0),
+        ui.output::<Drawing>(ui.children(ui.root())[0], Phase::Paint),
+        Some(mark(0.0)),
         "this frame used the committed value"
     );
     assert!(
@@ -323,8 +366,8 @@ fn an_effect_write_schedules_the_next_frame_instead_of_recomposing_now() {
     let second = ui.frame(FrameTime::ZERO + VSYNC);
     assert_eq!((second.composed, second.painted), (0, 1));
     assert_eq!(
-        ui.output::<u32>(ui.children(ui.root())[0], Phase::Paint),
-        Some(1)
+        ui.output::<Drawing>(ui.children(ui.root())[0], Phase::Paint),
+        Some(mark(1.0))
     );
     assert_eq!(ui.rt().get(get(&count)), 1);
 }
@@ -339,7 +382,7 @@ fn composition_layout_and_paint_cannot_write_state() {
                 let _ = rt.set(n, 2);
                 LayoutSpec::default()
             })
-            .paint(move |rt| rt.set(n, 3).is_err())
+            .paint(move |rt, _| mark(if rt.set(n, 3).is_err() { 1.0 } else { 0.0 }))
             .mount();
     });
     let r = ui.frame(FrameTime::ZERO);
@@ -357,8 +400,9 @@ fn composition_layout_and_paint_cannot_write_state() {
         ]
     );
     assert_eq!(
-        ui.output::<bool>(ui.children(ui.root())[0], Phase::Paint),
-        Some(true)
+        ui.output::<Drawing>(ui.children(ui.root())[0], Phase::Paint),
+        Some(mark(1.0)),
+        "the write was refused"
     );
     assert!(
         !ui.needs_frame(),
@@ -459,7 +503,10 @@ fn removing_a_branch_unmounts_its_subtree() {
             cx.node("Panel")
                 .content(|cx| {
                     for i in 0..3 {
-                        cx.node("Item").key(i).paint(move |_| i).mount();
+                        cx.node("Item")
+                            .key(i)
+                            .paint(move |_, _| mark(i as f32))
+                            .mount();
                     }
                 })
                 .mount();

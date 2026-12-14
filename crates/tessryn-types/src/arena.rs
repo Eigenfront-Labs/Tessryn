@@ -56,6 +56,26 @@ impl ArenaId for NodeId {
     }
 }
 
+/// The ID of an image resource. A removed image's ID never finds a replacement image
+/// in the same slot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ImageId(RawId);
+
+impl ArenaId for ImageId {
+    fn from_raw(raw: RawId) -> Self {
+        Self(raw)
+    }
+    fn raw(self) -> RawId {
+        self.0
+    }
+}
+
+impl fmt::Display for ImageId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "img{}", self.0)
+    }
+}
+
 impl fmt::Display for NodeId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "n{}", self.0)

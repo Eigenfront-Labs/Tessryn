@@ -101,6 +101,74 @@ impl Rect {
         Rect::new(min.x, min.y, max.x - min.x, max.y - min.y)
     }
 
+    /// A rectangle at the origin.
+    pub const fn from_size(size: Size) -> Self {
+        Self {
+            origin: Point::ZERO,
+            size,
+        }
+    }
+
+    /// The right edge.
+    pub fn max_x(&self) -> f32 {
+        self.origin.x + self.size.width
+    }
+
+    /// The bottom edge.
+    pub fn max_y(&self) -> f32 {
+        self.origin.y + self.size.height
+    }
+
+    /// Whether it covers no area.
+    pub fn is_empty(&self) -> bool {
+        !(self.size.width > 0.0 && self.size.height > 0.0)
+    }
+
+    /// The smallest rectangle containing both. An empty rectangle adds nothing.
+    pub fn union(&self, other: &Rect) -> Rect {
+        if self.is_empty() {
+            return *other;
+        }
+        if other.is_empty() {
+            return *self;
+        }
+        let (x, y) = (
+            self.origin.x.min(other.origin.x),
+            self.origin.y.min(other.origin.y),
+        );
+        Rect::new(
+            x,
+            y,
+            self.max_x().max(other.max_x()) - x,
+            self.max_y().max(other.max_y()) - y,
+        )
+    }
+
+    /// The overlap of both, if they overlap.
+    pub fn intersection(&self, other: &Rect) -> Option<Rect> {
+        let (x, y) = (
+            self.origin.x.max(other.origin.x),
+            self.origin.y.max(other.origin.y),
+        );
+        let r = Rect::new(
+            x,
+            y,
+            self.max_x().min(other.max_x()) - x,
+            self.max_y().min(other.max_y()) - y,
+        );
+        (!r.is_empty()).then_some(r)
+    }
+
+    /// Grows every edge outward by `by`.
+    pub fn inflate(&self, by: f32) -> Rect {
+        Rect::new(
+            self.origin.x - by,
+            self.origin.y - by,
+            self.size.width + 2.0 * by,
+            self.size.height + 2.0 * by,
+        )
+    }
+
     /// The four corners, clockwise from the top-left.
     pub fn corners(&self) -> [Point; 4] {
         let (o, s) = (self.origin, self.size);

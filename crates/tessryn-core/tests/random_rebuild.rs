@@ -9,14 +9,26 @@
 //!
 //! The model also says which phases each edit should touch, and the frame report must
 //! not do more: a colour edit must not compose or lay out, for example.
+//!
+//! The committed scene must match the rebuild's too, and redrawing only the damage the
+//! frame reported, over the previous frame's pixels, must give exactly the pixels of a
+//! full redraw (PRD §8.1, §8.3).
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use tessryn_core::layout::LayoutSpec;
+use tessryn_core::layout::{Align2, LayoutSpec};
+use tessryn_core::scene::{Color, Damage, Drawing, ImageStore, ReferenceRenderer};
 use tessryn_core::semantics::Semantics;
-use tessryn_core::{Composer, FrameReport, FrameTime, NodeId, Phase, Signal};
+use tessryn_core::{Composer, FrameReport, FrameTime, NodeId, Phase, Rect, Signal, Size};
+
+/// Cell colours; one is translucent so overlapping cells blend.
+const PALETTE: [Color; 3] = [
+    Color::rgba(0.9, 0.2, 0.1, 1.0),
+    Color::rgba(0.1, 0.4, 0.9, 1.0),
+    Color::rgba(0.2, 0.8, 0.3, 0.6),
+];
 
 struct Rng(u64);
 
@@ -87,21 +99,33 @@ fn build(model: &[RowModel], scale: u32) -> App {
                 .find(|(i, _)| *i == id)
                 .map(|(_, s)| *s)
                 .unwrap();
+            // Rows sit on a grid by ID, so they keep their place when the order changes
+            // and some of them overlap.
+            let (x, y) = ((id % 4) as f32 * 14.0, ((id / 4) % 8) as f32 * 7.0);
             cx.node("Row")
                 .key(id)
+                .layout(move |_| LayoutSpec::boxed(Align2::TOP_LEFT).offset(x, y))
                 .content(move |cx| {
                     let label = cx.rt().get(state.label);
                     cx.node("Cell")
                         .layout(move |rt| {
-                            LayoutSpec::spacer().width((rt.get(state.width) * rt.get(scale)) as f32)
+                            LayoutSpec::spacer()
+                                .size((rt.get(state.width) * rt.get(scale)) as f32, 6.0)
                         })
-                        .paint(move |rt| (label.clone(), rt.get(state.color)))
-                        .semantics(move |rt| Semantics::checkbox("done", rt.get(state.done)))
+                        .paint(move |rt, size| {
+                            Drawing::new().rounded(
+                                Rect::from_size(size),
+                                2.0,
+                                PALETTE[rt.get(state.color) as usize],
+                            )
+                        })
+                        .semantics(move |rt| Semantics::checkbox(label.clone(), rt.get(state.done)))
                         .mount();
                 })
                 .mount();
         }
     });
+    ui.set_viewport(Size::new(64.0, 64.0)).unwrap();
     ui.frame(FrameTime::ZERO);
     let (order, scale, _) = handles.borrow().unwrap();
     App {
@@ -121,7 +145,12 @@ fn new_state(rt: &tessryn_core::Runtime, scope: tessryn_core::ScopeId, m: &RowMo
     }
 }
 
-type Snapshot = Vec<(i64, Option<u32>, Option<(String, u32)>, Option<bool>)>;
+type Snapshot = Vec<(
+    i64,
+    Option<u32>,
+    Option<Drawing>,
+    Option<(Option<String>, Option<bool>)>,
+)>;
 
 fn snapshot(ui: &Composer) -> Snapshot {
     let cell = |row: NodeId| ui.children(row)[0];
@@ -138,7 +167,7 @@ fn snapshot(ui: &Composer) -> Snapshot {
                 ui.geometry(c).map(|g| g.size.width as u32),
                 ui.output(c, Phase::Paint),
                 ui.output::<Semantics>(c, Phase::Semantics)
-                    .and_then(|s| s.checked),
+                    .map(|s| (s.label, s.checked)),
             )
         })
         .collect()
@@ -192,6 +221,9 @@ fn run_seed(seed: u64) {
     let mut scale = 1;
     let app = build(&model, scale);
     let mut ui = app.ui;
+    let renderer = ReferenceRenderer::default();
+    let images = ImageStore::new(0);
+    let mut screen = renderer.render(&ui.scene(), &images).unwrap();
 
     for step in 0..40 {
         let edits = 1 + rng.below(3);
@@ -278,6 +310,24 @@ fn run_seed(seed: u64) {
             snapshot(&ui),
             snapshot(&fresh.ui),
             "seed {seed} step {step}: incremental tree differs from a rebuild"
+        );
+        assert_eq!(
+            ui.scene().dump(),
+            fresh.ui.scene().dump(),
+            "seed {seed} step {step}: incremental scene differs from a rebuild"
+        );
+        if !report.scene_changed {
+            assert_eq!(report.damage, Damage::None, "seed {seed} step {step}");
+        }
+        renderer
+            .render_damage(&ui.scene(), &images, &mut screen, report.damage)
+            .unwrap();
+        let full = renderer.render(&ui.scene(), &images).unwrap();
+        assert_eq!(
+            screen.max_difference(&full),
+            Some(0.0),
+            "seed {seed} step {step}: redrawing {:?} missed a change",
+            report.damage
         );
         assert!(
             ui.take_diagnostics().is_empty(),

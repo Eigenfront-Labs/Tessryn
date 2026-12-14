@@ -22,15 +22,18 @@
 //! - Recomposing a node reruns its whole subtree, including every layout, paint and
 //!   semantics function in it, because new closures can't be compared with old ones.
 //!   Skipping unchanged children needs comparable inputs and comes later.
-//! - Layout and paint outputs are opaque values. Real constraints and scene commands
-//!   come with B05 and B06.
+//! - Each frame that changes something visible commits an immutable [`scene::Scene`]
+//!   and reports the damaged area, so a renderer redraws only what changed.
 //!
 //! ```
-//! use tessryn_core::{Composer, FrameTime};
+//! use tessryn_core::scene::{Color, Drawing};
+//! use tessryn_core::{Composer, FrameTime, Rect};
 //!
 //! let mut ui = Composer::new(|cx| {
-//!     let color = cx.remember(|| "red");
-//!     cx.node("Box").paint(move |rt| rt.get(color)).mount();
+//!     let color = cx.remember(|| Color::rgb8(0x1f, 0x6f, 0x6b));
+//!     cx.node("Box")
+//!         .paint(move |rt, size| Drawing::new().rect(Rect::from_size(size), rt.get(color)))
+//!         .mount();
 //! });
 //! let first = ui.frame(FrameTime::ZERO);
 //! assert_eq!((first.composed, first.mounted, first.painted), (1, 1, 1));
@@ -50,5 +53,6 @@ pub use composer::{
 pub use message::{SendError, Sender};
 pub use tessryn_layout as layout;
 pub use tessryn_reactivity::{ReactiveError, Runtime, ScopeId, Signal};
+pub use tessryn_scene as scene;
 pub use tessryn_semantics as semantics;
 pub use tessryn_types::{NodeId, Point, Rect, Size};
