@@ -553,3 +553,53 @@ fn repeated_mount_and_unmount_does_not_leak() {
     );
     assert_eq!(rt.observer_count(shared), Ok(0));
 }
+
+#[test]
+fn watchers_notify_once_per_transaction_and_never_rerun_work() {
+    let rt = Runtime::new();
+    let root = rt.root_scope();
+    let color = rt.signal(root, "red").unwrap();
+    let size = rt.signal(root, 10).unwrap();
+    let hits = Rc::new(RefCell::new(0));
+    let h = hits.clone();
+    let w = rt.watcher(root, move || *h.borrow_mut() += 1).unwrap();
+
+    assert_eq!(rt.track(w, |rt| rt.get(color)), Ok("red"));
+    rt.set(size, 11).unwrap();
+    assert_eq!(*hits.borrow(), 0, "size isn't a dependency");
+    rt.batch(|rt| {
+        rt.set(color, "blue").unwrap();
+        rt.set(color, "green").unwrap();
+    })
+    .unwrap();
+    assert_eq!(*hits.borrow(), 1, "one notification for the transaction");
+
+    rt.track(w, |rt| rt.get(size)).unwrap();
+    rt.set(color, "red").unwrap();
+    assert_eq!(*hits.borrow(), 1, "the new track replaced the dependencies");
+    rt.set(size, 12).unwrap();
+    assert_eq!(*hits.borrow(), 2);
+}
+
+#[test]
+fn tracked_work_cannot_write_and_a_disposed_watcher_is_silent() {
+    let rt = Runtime::new();
+    let root = rt.root_scope();
+    let owner = rt.child_scope(root).unwrap();
+    let a = rt.signal(root, 1).unwrap();
+    let hits = Rc::new(RefCell::new(0));
+    let h = hits.clone();
+    let w = rt.watcher(owner, move || *h.borrow_mut() += 1).unwrap();
+    let attempt = rt.track(w, |rt| rt.set(a, rt.get(a) + 1)).unwrap();
+    assert_eq!(attempt, Err(ReactiveError::WriteDuringDerivation));
+    assert_eq!(rt.take_errors(), [ReactiveError::WriteDuringDerivation]);
+
+    rt.dispose_scope(owner).unwrap();
+    rt.set(a, 5).unwrap();
+    assert_eq!(*hits.borrow(), 0);
+    assert_eq!(
+        rt.track(w, |_| ()),
+        Err(ReactiveError::StaleHandle { kind: "watcher" })
+    );
+    assert_eq!(rt.observer_count(a), Ok(0));
+}

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated": "2026-12-14",
   "current_release": "phase-0",
-  "summary": "A Cargo workspace with generation-checked IDs, a tested reactive core (signals, memos, effects, batched transactions), versioned JSON contract types for the development tools, and CI with crate dependency rules. Composition, layout, rendering, mobile hosts and agent tools are designs, not code.",
+  "summary": "A Cargo workspace with generation-checked IDs, a tested reactive core, a composer and frame scheduler with per-phase dirty flags, versioned JSON contract types for the development tools, and CI with crate dependency rules. Layout, rendering, mobile hosts and agent tools are designs, not code.",
   "releases": [
     {
       "id": "phase-0",
@@ -103,7 +103,7 @@
     { "id": "B01", "name": "Contract envelope", "status": "done", "note": "tessryn-contracts holds the versioned envelope, diagnostics and requirement verdicts, with round-trip, unknown-version and error fixtures in schemas/v0.1. Names stay provisional until an RFC freezes them." },
     { "id": "B02", "name": "Mobile / GPU spikes", "status": "not-started", "note": "" },
     { "id": "B03", "name": "Identity + reactivity", "status": "done", "note": "tessryn-types and tessryn-reactivity provide generation-checked IDs, keyed reconciliation, owner scopes, signals, memos, effects and batched transactions, with stale-ID, cleanup, keyed-reorder and randomized equivalence tests. Phase write rules and async completions come with B04; API names stay provisional." },
-    { "id": "B04", "name": "Composition + scheduler", "status": "not-started", "note": "" },
+    { "id": "B04", "name": "Composition + scheduler", "status": "done", "note": "tessryn-core has the Composer with an explicit ComposeCx, keyed reconciliation, remember, node-owned effects, bounded cross-thread messages, per-phase dirty flags and a virtual clock; paint-only updates skip composition and layout, idle screens request no frames and effects cancel on unmount. Recomposition still reruns whole subtrees, and layout and scene outputs are placeholders until B05 and B06." },
     { "id": "B05", "name": "Layout + semantics", "status": "not-started", "note": "" },
     { "id": "B06", "name": "Scene + reference backend", "status": "not-started", "note": "" },
     { "id": "B07", "name": "GPU adapter", "status": "not-started", "note": "" },
@@ -121,6 +121,7 @@
     { "date": "2026-12-14", "packages": ["B00"], "summary": "Initial Cargo workspace, tessryn-core crate, documentation and CI pipeline." },
     { "date": "2026-12-14", "packages": [], "summary": "Project website added; roadmap status now read from status/roadmap.json." },
     { "date": "2026-12-14", "packages": ["B00", "B01"], "summary": "Added the crate dependency-rule check and its failing fixture, ADR and RFC templates with proposed ADR-0001 and ADR-0005, a pinned toolchain, and the tessryn-contracts crate with versioned JSON fixtures." },
-    { "date": "2026-12-14", "packages": ["B03"], "summary": "Added tessryn-types (generation-checked arena, NodeId, keyed reconciliation) and tessryn-reactivity (scoped signals, lazy memos, effects, batched transactions, cycle and loop detection), with behaviour tests and a 300-seed randomized test against full recomputation." }
+    { "date": "2026-12-14", "packages": ["B03"], "summary": "Added tessryn-types (generation-checked arena, NodeId, keyed reconciliation) and tessryn-reactivity (scoped signals, lazy memos, effects, batched transactions, cycle and loop detection), with behaviour tests and a 300-seed randomized test against full recomputation." },
+    { "date": "2026-12-14", "packages": ["B03", "B04"], "summary": "Added watchers to tessryn-reactivity and the first tessryn-core API: a Composer with explicit ComposeCx composition, keyed children, remember, node-owned effects, bounded cross-thread messages, per-phase dirty flags and a virtual clock, tested for paint-only updates, zero idle frames, effect cancellation and a 200-seed comparison against full rebuilds." }
   ]
 }

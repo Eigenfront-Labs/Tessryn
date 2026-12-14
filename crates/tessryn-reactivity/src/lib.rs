@@ -14,6 +14,8 @@
 //!   transaction, after it commits, in creation order.
 //! - Memos must be pure: writing a signal while a memo computes is rejected, and a memo
 //!   that reads itself, directly or indirectly, reports a cycle.
+//! - A [`Watcher`] records what a read-only closure read, then calls back when any of it
+//!   changes. The frame scheduler in `tessryn-core` uses watchers for phase dirty flags.
 //!
 //! ```
 //! use tessryn_reactivity::Runtime;
@@ -37,4 +39,4 @@ mod error;
 mod runtime;
 
 pub use error::ReactiveError;
-pub use runtime::{Effect, Handle, Memo, Readable, Runtime, ScopeId, Signal, Stats};
+pub use runtime::{Effect, Handle, Memo, Readable, Runtime, ScopeId, Signal, Stats, Watcher};

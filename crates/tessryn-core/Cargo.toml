@@ -5,5 +5,9 @@ edition.workspace = true
 publish = false
 description = "Platform-independent core of the Tessryn application framework"
 
+[dependencies]
+tessryn-reactivity = { path = "../tessryn-reactivity" }
+tessryn-types = { path = "../tessryn-types" }
+
 [lints]
 workspace = true

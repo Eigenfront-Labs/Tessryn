@@ -1,3 +1,50 @@
-//! Platform-independent foundation for Tessryn.
+//! Platform-independent core of Tessryn: composition and frame scheduling (PRD §6.1–6.4).
 //!
-//! This initial crate establishes the workspace boundary. It has no public API yet.
+//! A [`Composer`] owns the reactive runtime and the retained node tree. App code describes
+//! nodes through an explicit [`ComposeCx`]; there are no macros yet. Each node can have
+//! layout, paint and semantics work, and each kind of work tracks what it reads on its
+//! own, so a change marks only the phases that read it:
+//!
+//! - a value read only in paint repaints, with no composition or layout;
+//! - a value read only in semantics updates semantics, and no scene changes;
+//! - a value read in composition reconciles that node's children, then lays out and
+//!   paints what it mounted.
+//!
+//! The host calls [`Composer::frame`] only when [`Composer::needs_frame`] says there is
+//! work, or when the [`frame waker`](Composer::set_frame_waker) fires, so a static
+//! screen requests no frames. Composition, layout, paint and semantics are read-only:
+//! writing state there is rejected with a diagnostic. Effects start after the frame
+//! commits and are cancelled with their node. Messages from other threads arrive through
+//! a bounded queue and are dropped if their node is gone.
+//!
+//! Current limits:
+//!
+//! - Recomposing a node reruns its whole subtree, including every layout, paint and
+//!   semantics function in it, because new closures can't be compared with old ones.
+//!   Skipping unchanged children needs comparable inputs and comes later.
+//! - Layout and paint outputs are opaque values. Real constraints and scene commands
+//!   come with B05 and B06.
+//!
+//! ```
+//! use tessryn_core::{Composer, FrameTime};
+//!
+//! let mut ui = Composer::new(|cx| {
+//!     let color = cx.remember(|| "red");
+//!     cx.node("Box").paint(move |rt| rt.get(color)).mount();
+//! });
+//! let first = ui.frame(FrameTime::ZERO);
+//! assert_eq!((first.composed, first.mounted, first.painted), (1, 1, 1));
+//! assert!(!ui.needs_frame(), "nothing to do until something changes");
+//! ```
+
+#![warn(missing_docs)]
+
+mod clock;
+mod composer;
+mod message;
+
+pub use clock::{FrameTime, VirtualClock};
+pub use composer::{ComposeCx, Composer, CoreDiagnostic, FrameReport, Key, NodeBuilder, Phase};
+pub use message::{SendError, Sender};
+pub use tessryn_reactivity::{ReactiveError, Runtime, ScopeId, Signal};
+pub use tessryn_types::NodeId;

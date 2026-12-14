@@ -148,6 +148,26 @@ impl Handle for Effect {
     const KIND: &'static str = "effect";
 }
 
+/// A handle to a watcher: a dependency set filled by [`Runtime::track`] that calls back
+/// when something in it changes, without rerunning anything itself.
+///
+/// The frame scheduler uses one per node and phase, so a changed paint input marks only
+/// paint dirty, and the work runs later, in the frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Watcher {
+    key: NodeKey,
+}
+
+impl sealed::Sealed for Watcher {
+    fn node_key(self) -> NodeKey {
+        self.key
+    }
+}
+
+impl Handle for Watcher {
+    const KIND: &'static str = "watcher";
+}
+
 /// Counters for tests and the inspector.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Stats {
@@ -167,6 +187,7 @@ type AnyValue = Rc<dyn Any>;
 type ComputeFn = Rc<dyn Fn(&Runtime) -> AnyValue>;
 type EffectFn = Rc<RefCell<dyn FnMut(&Runtime, ScopeId)>>;
 type EqFn = fn(&dyn Any, &dyn Any) -> bool;
+type NotifyFn = Rc<RefCell<dyn FnMut()>>;
 
 fn eq_any<T: PartialEq + 'static>(a: &dyn Any, b: &dyn Any) -> bool {
     matches!((a.downcast_ref::<T>(), b.downcast_ref::<T>()), (Some(a), Some(b)) if a == b)
@@ -191,6 +212,10 @@ enum Kind {
         owner: ScopeId,
         order: u64,
         run_scope: Option<ScopeId>,
+    },
+    Watcher {
+        notify: NotifyFn,
+        order: u64,
     },
 }
 
@@ -525,6 +550,44 @@ impl Runtime {
         Ok(Effect { key })
     }
 
+    /// Creates a watcher owned by `scope`. `notify` is called after a transaction
+    /// changes anything read by the watcher's latest [`track`](Self::track) call. It
+    /// keeps the same dependencies until the next `track`.
+    pub fn watcher(
+        &self,
+        scope: ScopeId,
+        notify: impl FnMut() + 'static,
+    ) -> Result<Watcher, ReactiveError> {
+        let order = {
+            let mut inner = self.inner.borrow_mut();
+            inner.next_order += 1;
+            inner.next_order
+        };
+        let notify: NotifyFn = Rc::new(RefCell::new(notify));
+        let node = Node::new(Kind::Watcher { notify, order }, None, Color::Clean);
+        self.add_node(scope, node).map(|key| Watcher { key })
+    }
+
+    /// Runs `f`, replacing the watcher's dependencies with what `f` reads. `f` is
+    /// read-only: writing a signal inside it fails with
+    /// [`ReactiveError::WriteDuringDerivation`], like a memo.
+    pub fn track<U>(
+        &self,
+        watcher: Watcher,
+        f: impl FnOnce(&Runtime) -> U,
+    ) -> Result<U, ReactiveError> {
+        {
+            let mut inner = self.inner.borrow_mut();
+            let node = inner.nodes.get_mut(watcher.key).ok_or(stale("watcher"))?;
+            node.color = Color::Clean;
+        }
+        let tracking = Tracking::start(self, Some(watcher.key), true);
+        let out = f(self);
+        let sources = tracking.finish();
+        replace_sources(&mut self.inner.borrow_mut().nodes, watcher.key, sources);
+        Ok(out)
+    }
+
     // ----- reads -----
 
     /// The current value, tracked as a dependency when called from a memo or effect.
@@ -838,17 +901,37 @@ impl Runtime {
             {
                 let inner = self.inner.borrow();
                 batch.sort_by_key(|k| match inner.nodes.get(*k).map(|n| &n.kind) {
-                    Some(Kind::Effect { order, .. }) => *order,
+                    Some(Kind::Effect { order, .. } | Kind::Watcher { order, .. }) => *order,
                     _ => u64::MAX,
                 });
                 batch.dedup();
             }
             for key in batch {
                 if self.needs_run(key)? {
-                    self.run_effect(key);
+                    self.run_pending(key);
                 }
             }
         }
+    }
+
+    fn run_pending(&self, key: NodeKey) {
+        let notify = {
+            let mut inner = self.inner.borrow_mut();
+            let Some(node) = inner.nodes.get_mut(key) else {
+                return;
+            };
+            match &node.kind {
+                Kind::Watcher { notify, .. } => {
+                    node.color = Color::Clean;
+                    notify.clone()
+                }
+                _ => {
+                    drop(inner);
+                    return self.run_effect(key);
+                }
+            }
+        };
+        (notify.borrow_mut())();
     }
 
     fn run_effect(&self, key: NodeKey) {
@@ -992,7 +1075,7 @@ fn mark_observers(inner: &mut Inner, source: NodeKey) {
         let was_clean = node.color == Color::Clean;
         node.color = color;
         if was_clean {
-            if matches!(node.kind, Kind::Effect { .. }) {
+            if matches!(node.kind, Kind::Effect { .. } | Kind::Watcher { .. }) {
                 pending.push(key);
             }
             stack.extend(node.observers.iter().map(|o| (*o, Color::Check)));

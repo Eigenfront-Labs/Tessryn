@@ -3,8 +3,8 @@
 The Cargo workspace has four members:
 
 - `crates/tessryn-types` (layer 0): generation-checked IDs (`Arena`, `NodeId`) and keyed child reconciliation.
-- `crates/tessryn-reactivity` (layer 1): a single-threaded runtime with owner scopes, signals, lazy equality-aware memos, effects and batched transactions. Stale handles return errors, disposing a scope removes its subscriptions and runs its cleanups, and a randomized test checks incremental updates against full recomputation.
-- `crates/tessryn-core` (layer 2): no dependencies or public API yet.
+- `crates/tessryn-reactivity` (layer 1): a single-threaded runtime with owner scopes, signals, lazy equality-aware memos, effects, watchers and batched transactions. Stale handles return errors, disposing a scope removes its subscriptions and runs its cleanups, and a randomized test checks incremental updates against full recomputation.
+- `crates/tessryn-core` (layer 2): the `Composer`, an explicit `ComposeCx` API (no macros) with keyed children, `remember`, node-owned effects and thread-safe message senders, and a frame scheduler with per-phase dirty flags (compose, layout, paint, semantics) and a virtual clock. A paint-only change repaints without composing or laying out, an idle screen requests no frames, and a randomized test checks incremental frames against a full rebuild. Recomposing a node still reruns its whole subtree; skipping unchanged children comes later.
 - `crates/tessryn-contracts` (development plane): the versioned JSON formats for the development tools (see `schemas/README.md`). The following boundaries guide implementation as features land.
 
 | Area | Responsibility | Dependency boundary |

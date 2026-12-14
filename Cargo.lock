@@ -97,6 +97,10 @@ dependencies = [
 [[package]]
 name = "tessryn-core"
 version = "0.0.0"
+dependencies = [
+ "tessryn-reactivity",
+ "tessryn-types",
+]
 
 [[package]]
 name = "tessryn-reactivity"
