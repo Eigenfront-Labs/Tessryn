@@ -75,3 +75,16 @@ test("the real workspace follows tools/layers.json", () => {
   const out = execFileSync(process.execPath, [path.join(HERE, "check-layers.mjs")], { encoding: "utf8" });
   assert.match(out, /follow tools\/layers\.json/);
 });
+
+test("rule 5: crates use the workspace lints unless they hold a listed unsafe exception", async () => {
+  const { checkLints } = await import("./check-layers.mjs");
+  const lints = { unsafe_exceptions: { host: { adr: "ADR-0009", max_allows: 1 } } };
+  const ok = '[package]\nname = "a"\n\n[lints]\nworkspace = true\n';
+  const deny = '[package]\nname = "host"\n\n[lints.rust]\nunsafe_code = "deny"\n';
+  const one = "#[allow(unsafe_code)]\n#[unsafe(no_mangle)]\nfn android_main() {}\n";
+  assert.deepEqual(checkLints([{ name: "a", manifest: ok, sources: [] }, { name: "host", manifest: deny, sources: [one] }], lints), []);
+  assert.match(checkLints([{ name: "a", manifest: '[package]\nname = "a"\n', sources: [] }], {})[0], /workspace lints/);
+  assert.match(checkLints([{ name: "host", manifest: '[lints.rust]\nunsafe_code = "allow"\n', sources: [] }], lints)[0], /unsafe_code = "deny"/);
+  assert.match(checkLints([{ name: "host", manifest: deny, sources: [one, "#[allow(dead_code, unsafe_code)]"] }], lints)[0], /2 #\[allow\(unsafe_code\)\] item\(s\); ADR-0009 allows 1/);
+  assert.match(checkLints([], lints)[0], /not a workspace crate/);
+});

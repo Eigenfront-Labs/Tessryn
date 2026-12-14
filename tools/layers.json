@@ -2,17 +2,71 @@
   "$comment": "Dependency rules for workspace crates, checked by tools/check-layers.mjs. Every workspace crate must be listed. A crate may only depend on workspace crates with a lower layer. Execution-plane crates ship in apps and may not depend on development-plane crates, except as dev-dependencies. Pure crates may not depend on OS SDK or GPU crates. See docs/architecture.md.",
   "version": 1,
   "crates": {
-    "tessryn-contracts": { "layer": 1, "plane": "dev", "pure": true },
-    "tessryn-core": { "layer": 2, "plane": "exec", "pure": true },
-    "tessryn-layout": { "layer": 1, "plane": "exec", "pure": true },
-    "tessryn-registry": { "layer": 5, "plane": "dev", "pure": true },
-    "tessryn-cli": { "layer": 6, "plane": "dev", "pure": true },
-    "tessryn-inspector": { "layer": 3, "plane": "dev", "pure": true },
-    "tessryn-test": { "layer": 4, "plane": "dev", "pure": true },
-    "tessryn-reactivity": { "layer": 1, "plane": "exec", "pure": true },
-    "tessryn-scene": { "layer": 1, "plane": "exec", "pure": true },
-    "tessryn-semantics": { "layer": 1, "plane": "exec", "pure": true },
-    "tessryn-types": { "layer": 0, "plane": "exec", "pure": true }
+    "tessryn-contracts": {
+      "layer": 1,
+      "plane": "dev",
+      "pure": true
+    },
+    "tessryn-core": {
+      "layer": 2,
+      "plane": "exec",
+      "pure": true
+    },
+    "tessryn-layout": {
+      "layer": 1,
+      "plane": "exec",
+      "pure": true
+    },
+    "tessryn-registry": {
+      "layer": 5,
+      "plane": "dev",
+      "pure": true
+    },
+    "tessryn-cli": {
+      "layer": 6,
+      "plane": "dev",
+      "pure": true
+    },
+    "tessryn-inspector": {
+      "layer": 3,
+      "plane": "dev",
+      "pure": true
+    },
+    "tessryn-test": {
+      "layer": 4,
+      "plane": "dev",
+      "pure": true
+    },
+    "tessryn-reactivity": {
+      "layer": 1,
+      "plane": "exec",
+      "pure": true
+    },
+    "tessryn-scene": {
+      "layer": 1,
+      "plane": "exec",
+      "pure": true
+    },
+    "tessryn-semantics": {
+      "layer": 1,
+      "plane": "exec",
+      "pure": true
+    },
+    "tessryn-types": {
+      "layer": 0,
+      "plane": "exec",
+      "pure": true
+    },
+    "tessryn-spike": {
+      "layer": 2,
+      "plane": "dev",
+      "pure": false
+    },
+    "tessryn-spike-android": {
+      "layer": 3,
+      "plane": "dev",
+      "pure": false
+    }
   },
   "forbidden_in_pure": [
     "android-activity",
@@ -32,5 +86,11 @@
     "windows",
     "windows-sys",
     "winit"
-  ]
+  ],
+  "unsafe_exceptions": {
+    "tessryn-spike-android": {
+      "adr": "ADR-0009",
+      "max_allows": 1
+    }
+  }
 }

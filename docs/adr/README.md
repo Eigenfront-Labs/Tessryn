@@ -10,3 +10,4 @@ An ADR records one architectural decision: the context, the options considered, 
 |---|---|---|
 | [0001](0001-toolchain-and-edition.md) | Rust toolchain and edition | Proposed |
 | [0005](0005-renderer-spike.md) | Renderer selection by device spike | Proposed |
+| [0009](0009-android-entry-point.md) | One unsafe item for Android's entry point | Accepted |

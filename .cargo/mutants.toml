@@ -3,8 +3,18 @@
 # change. CI runs this weekly (.github/workflows/mutants.yml); run it locally with
 # `cargo mutants -p <crate>`.
 
-# The binary entry point only forwards to the library, which is tested directly.
-exclude_globs = ["crates/tessryn-cli/src/main.rs"]
+# The binary entry points only forward to their libraries, which are tested directly.
+# The B02 spike's window, surface and GPU code (app.rs, gpu.rs) and its Android host
+# need a real window and GPU, which CI doesn't have; the platform run scripts test
+# them on devices and record the result in benches/spikes/renderer/. The spike's pure
+# parts (golden.rs, report.rs) stay in.
+exclude_globs = [
+    "crates/tessryn-cli/src/main.rs",
+    "crates/tessryn-spike/src/main.rs",
+    "crates/tessryn-spike/src/app.rs",
+    "crates/tessryn-spike/src/gpu.rs",
+    "platform/android-spike/**",
+]
 
 # Mutants no test can reasonably kill. Each needs a reason; don't add one to hide a
 # real gap.

@@ -1,0 +1,61 @@
+{
+  "spike": "B02",
+  "date": "2026-12-14",
+  "kind": "desktop",
+  "counts_as_device_evidence": false,
+  "device": {
+    "name": "Apple M4 Mac",
+    "os": "macOS 27.2.1"
+  },
+  "steps": [
+    "launch, run 2 s",
+    "resize the window to 3/4, run 4 s"
+  ],
+  "build": {
+    "source_revision": "eb876012a81d54c2577e0935a44f5855250be01b",
+    "source_dirty": true,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wgpu": "30.0.2",
+    "winit": "0.30.13"
+  },
+  "report": {
+    "report_version": "0.1",
+    "platform": "macos",
+    "elapsed_s": 6.016335375,
+    "adapter": {
+      "name": "Apple M4",
+      "backend": "Metal",
+      "device_type": "IntegratedGpu",
+      "driver": ""
+    },
+    "surface": {
+      "format": "Bgra8Unorm",
+      "present_mode": "Fifo",
+      "width": 1200,
+      "height": 900
+    },
+    "lifecycle": {
+      "resumed": 1,
+      "suspended": 0,
+      "resized": 3,
+      "surfaces_created": 1,
+      "frames_skipped": 1
+    },
+    "frames": {
+      "frames": 691,
+      "intervals": 690,
+      "p50_ms": 8.325917,
+      "p95_ms": 8.553167,
+      "p99_ms": 8.909875,
+      "max_ms": 18.754625
+    },
+    "correctness": {
+      "width": 64,
+      "height": 64,
+      "max_difference": 0.001768589,
+      "tolerance": 0.007843138,
+      "pass": true
+    },
+    "errors": []
+  }
+}

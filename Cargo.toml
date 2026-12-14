@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/tessryn-cli", "crates/tessryn-contracts", "crates/tessryn-core", "crates/tessryn-inspector", "crates/tessryn-layout", "crates/tessryn-reactivity", "crates/tessryn-registry", "crates/tessryn-scene", "crates/tessryn-semantics", "crates/tessryn-test", "crates/tessryn-types"]
+members = ["crates/tessryn-cli", "crates/tessryn-contracts", "crates/tessryn-core", "crates/tessryn-inspector", "crates/tessryn-layout", "crates/tessryn-reactivity", "crates/tessryn-registry", "crates/tessryn-scene", "crates/tessryn-semantics", "crates/tessryn-spike", "crates/tessryn-test", "crates/tessryn-types", "platform/android-spike"]
 resolver = "3"
 
 [workspace.package]

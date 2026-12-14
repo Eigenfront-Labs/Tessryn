@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The B02 spike as a NativeActivity app: no Java or Kotlin code, only the Rust
+     library named in android.app.lib_name. Built by build.sh. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.tessryn.spike"
+    android:versionCode="1"
+    android:versionName="0.0.0">
+  <application
+      android:label="Tessryn Spike"
+      android:hasCode="false"
+      android:extractNativeLibs="true">
+    <activity
+        android:name="android.app.NativeActivity"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
+      <meta-data android:name="android.app.lib_name" android:value="tessryn_spike_android" />
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

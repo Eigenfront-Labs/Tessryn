@@ -1,0 +1,29 @@
+[package]
+name = "tessryn-spike"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "B02 device spike: draws a golden scene through wgpu on a real surface, checks it against the CPU reference renderer, and reports frame timing and lifecycle events"
+
+[lib]
+name = "tessryn_spike"
+
+[[bin]]
+name = "tessryn-spike"
+path = "src/main.rs"
+
+[dependencies]
+tessryn-scene = { path = "../tessryn-scene" }
+tessryn-types = { path = "../tessryn-types" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 30, not 31: wgpu 31.0.1 aborts on the iOS simulator; fixed upstream in gfx-rs/wgpu#11209, backport pending (ADR-0005).
+wgpu = "30"
+winit = "0.30"
+pollster = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+winit = { version = "0.30", features = ["android-native-activity"] }
+
+[lints]
+workspace = true
