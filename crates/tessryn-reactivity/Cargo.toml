@@ -1,0 +1,12 @@
+[package]
+name = "tessryn-reactivity"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Owner-scoped signals, memos and effects with batched transactions for Tessryn"
+
+[dependencies]
+tessryn-types = { path = "../tessryn-types" }
+
+[lints]
+workspace = true

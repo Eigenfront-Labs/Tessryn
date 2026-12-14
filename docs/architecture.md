@@ -1,6 +1,11 @@
 # Architecture
 
-The Cargo workspace has two members. `crates/tessryn-core` has no dependencies or public API yet. `crates/tessryn-contracts` holds the versioned JSON formats for the development tools (see `schemas/README.md`). The following boundaries guide implementation as features land.
+The Cargo workspace has four members:
+
+- `crates/tessryn-types` (layer 0): generation-checked IDs (`Arena`, `NodeId`) and keyed child reconciliation.
+- `crates/tessryn-reactivity` (layer 1): a single-threaded runtime with owner scopes, signals, lazy equality-aware memos, effects and batched transactions. Stale handles return errors, disposing a scope removes its subscriptions and runs its cleanups, and a randomized test checks incremental updates against full recomputation.
+- `crates/tessryn-core` (layer 2): no dependencies or public API yet.
+- `crates/tessryn-contracts` (development plane): the versioned JSON formats for the development tools (see `schemas/README.md`). The following boundaries guide implementation as features land.
 
 | Area | Responsibility | Dependency boundary |
 | --- | --- | --- |

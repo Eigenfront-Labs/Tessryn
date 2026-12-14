@@ -99,6 +99,17 @@ name = "tessryn-core"
 version = "0.0.0"
 
 [[package]]
+name = "tessryn-reactivity"
+version = "0.0.0"
+dependencies = [
+ "tessryn-types",
+]
+
+[[package]]
+name = "tessryn-types"
+version = "0.0.0"
+
+[[package]]
 name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
