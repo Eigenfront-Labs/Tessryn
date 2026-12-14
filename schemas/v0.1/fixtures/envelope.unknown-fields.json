@@ -1,0 +1,12 @@
+{
+  "schema_version": "0.1",
+  "request_id": "r2",
+  "status": "ok",
+  "sdk_revision": "3383768",
+  "target": "headless",
+  "data": null,
+  "added_in_a_later_tool": true,
+  "diagnostics": [
+    { "code": "registry.experimental", "severity": "info", "message": "Button is experimental", "future_field": [1, 2] }
+  ]
+}

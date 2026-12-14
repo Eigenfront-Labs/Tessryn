@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated": "2026-12-14",
   "current_release": "phase-0",
-  "summary": "A Cargo workspace, a platform-independent core crate and CI. The runtime, mobile hosts and agent tools are designs, not code.",
+  "summary": "A Cargo workspace with a platform-independent core crate, versioned JSON contract types for the development tools, and CI with crate dependency rules. The runtime, mobile hosts and agent tools are designs, not code.",
   "releases": [
     {
       "id": "phase-0",
@@ -99,8 +99,8 @@
     { "id": "M11", "area": "Quality", "evidence_required": "CI, fuzz and property tests, licences, security contact, public limitations", "status": "not-run", "evidence": [] }
   ],
   "work_packages": [
-    { "id": "B00", "name": "Workspace", "status": "in-progress", "note": "Cargo workspace, tessryn-core crate and Rust CI exist. Forbidden-dependency fixture not yet added." },
-    { "id": "B01", "name": "Contract envelope", "status": "not-started", "note": "" },
+    { "id": "B00", "name": "Workspace", "status": "in-progress", "note": "Workspace, pinned 1.92.0 toolchain, CI, ADR/RFC templates and a crate dependency-rule check with a failing fixture exist. Still missing: a CI run of the new check and the licence files, which wait on the owner accepting ADR-010." },
+    { "id": "B01", "name": "Contract envelope", "status": "done", "note": "tessryn-contracts holds the versioned envelope, diagnostics and requirement verdicts, with round-trip, unknown-version and error fixtures in schemas/v0.1. Names stay provisional until an RFC freezes them." },
     { "id": "B02", "name": "Mobile / GPU spikes", "status": "not-started", "note": "" },
     { "id": "B03", "name": "Identity + reactivity", "status": "not-started", "note": "" },
     { "id": "B04", "name": "Composition + scheduler", "status": "not-started", "note": "" },
@@ -119,6 +119,7 @@
   ],
   "changelog": [
     { "date": "2026-12-14", "packages": ["B00"], "summary": "Initial Cargo workspace, tessryn-core crate, documentation and CI pipeline." },
-    { "date": "2026-12-14", "packages": [], "summary": "Project website added; roadmap status now read from status/roadmap.json." }
+    { "date": "2026-12-14", "packages": [], "summary": "Project website added; roadmap status now read from status/roadmap.json." },
+    { "date": "2026-12-14", "packages": ["B00", "B01"], "summary": "Added the crate dependency-rule check and its failing fixture, ADR and RFC templates with proposed ADR-0001 and ADR-0005, a pinned toolchain, and the tessryn-contracts crate with versioned JSON fixtures." }
   ]
 }

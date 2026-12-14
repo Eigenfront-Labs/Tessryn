@@ -15,6 +15,13 @@ cargo +1.92.0 test --workspace --locked
 cargo +1.92.0 doc --workspace --no-deps --locked
 ```
 
+The repository tools are tested with Node 20 or newer. The layer check fails when a crate breaks the dependency rules in `tools/layers.json` (see `docs/architecture.md`).
+
+```sh
+node --test tools/*.test.mjs
+node tools/check-layers.mjs
+```
+
 Commit the workspace lockfile when dependencies change. Put public design explanations in `docs/` and link them from the README when they affect contributors.
 
 ## Roadmap status

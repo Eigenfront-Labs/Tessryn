@@ -1,0 +1,9 @@
+{
+  "schema_version": "0.1",
+  "request_id": "r9",
+  "status": "error",
+  "sdk_revision": "3383768",
+  "target": "headless",
+  "data": null,
+  "diagnostics": []
+}

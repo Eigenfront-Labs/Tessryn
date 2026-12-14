@@ -1,0 +1,27 @@
+{
+  "$comment": "Dependency rules for workspace crates, checked by tools/check-layers.mjs. Every workspace crate must be listed. A crate may only depend on workspace crates with a lower layer. Execution-plane crates ship in apps and may not depend on development-plane crates, except as dev-dependencies. Pure crates may not depend on OS SDK or GPU crates. See docs/architecture.md.",
+  "version": 1,
+  "crates": {
+    "tessryn-contracts": { "layer": 0, "plane": "dev", "pure": true },
+    "tessryn-core": { "layer": 2, "plane": "exec", "pure": true }
+  },
+  "forbidden_in_pure": [
+    "android-activity",
+    "ash",
+    "glutin",
+    "jni",
+    "metal",
+    "ndk",
+    "ndk-sys",
+    "objc",
+    "objc2",
+    "objc2-*",
+    "raw-window-handle",
+    "wgpu",
+    "wgpu-*",
+    "web-sys",
+    "windows",
+    "windows-sys",
+    "winit"
+  ]
+}

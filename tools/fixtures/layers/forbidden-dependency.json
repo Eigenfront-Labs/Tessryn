@@ -1,0 +1,14 @@
+{
+  "$comment": "cargo metadata --no-deps shape for a workspace where a pure core crate depends on wgpu. tools/check-layers.mjs must reject it.",
+  "workspace_members": ["path+file:///fixture/crates/fixture-core#0.0.0"],
+  "packages": [
+    {
+      "id": "path+file:///fixture/crates/fixture-core#0.0.0",
+      "name": "fixture-core",
+      "dependencies": [
+        { "name": "serde", "kind": null },
+        { "name": "wgpu", "kind": null }
+      ]
+    }
+  ]
+}

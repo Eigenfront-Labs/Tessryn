@@ -1,0 +1,9 @@
+{
+  "schema_version": "0.1",
+  "request_id": "r10",
+  "status": "ok",
+  "sdk_revision": "3383768",
+  "target": "headless",
+  "data": null,
+  "diagnostics": [{ "code": "Layout Error", "severity": "warning", "message": "Bad code" }]
+}

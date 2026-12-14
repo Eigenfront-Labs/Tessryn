@@ -17,6 +17,20 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo doc --workspace --no-deps --locked
+  tools:
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.92.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup toolchain install 1.92.0 --profile minimal
+      - name: Tool tests
+        run: node --test tools/*.test.mjs
+      - name: Crate dependency rules
+        run: node tools/check-layers.mjs
   roadmap:
     runs-on: ubuntu-latest
     steps:
