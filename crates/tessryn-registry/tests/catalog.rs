@@ -96,6 +96,7 @@ const NAMESPACES: &[&str] = &[
     "contract",
     "frame",
     "image",
+    "inspect",
     "layout",
     "phase",
     "registry",
@@ -103,6 +104,7 @@ const NAMESPACES: &[&str] = &[
     "rustc",
     "scene",
     "semantics",
+    "snapshot",
 ];
 
 /// A literal that is a diagnostic code, or starts with one followed by `:` as in an

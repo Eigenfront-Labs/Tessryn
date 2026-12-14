@@ -30,6 +30,10 @@ The full list of codes, including the `registry.*` codes below, is generated int
 
 `tessryn-registry components` prints the registry: an envelope whose `data` lists every public component with its props, defaults, events, accessibility role, stability and supported platforms. It is generated from the compiled `component!` declarations, never by parsing source. `parse_registry` checks the envelope, then the registry rules: valid and unique IDs, a summary for every component, prop and event, defaults that match their kind, and events named `on_…`. A broken rule fails with a `registry.*` code.
 
+## Inspector snapshots
+
+An inspector reply's `data` is one page of a snapshot of the UI's last frame: its session, frame `epoch` and `revision`, the session's capabilities, and nodes in depth-first order. `parse_inspector_page` checks the envelope, then that the page leaks nothing: a field value or key needs the `values` capability, a node marked sensitive shows `[redacted]` for its label and value, no node appears twice, and `partial` is true exactly when `next_cursor` is set. There is no capability for writing state or running code, so a document claiming one is rejected. A broken rule fails with a `snapshot.*` code; refused requests use `inspect.*` codes.
+
 ## Cargo adapter
 
 `diagnostics_from_cargo` turns `cargo build --message-format=json` output into diagnostics with source locations: `rustc.<code>` for coded compiler errors, `rustc.<lint>` and `clippy.<lint>` for lints. `v0.1/cargo/broken-crate.jsonl` is real Cargo output from a small crate, with its path replaced by `/workspace/broken`.

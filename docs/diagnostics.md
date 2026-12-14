@@ -42,6 +42,20 @@ Tools match on the code, which never changes meaning once released. Messages may
 | `image.invalid` | error | Image pixel data didn't match its width and height. | Pass exactly width x height x 4 bytes of RGBA8 data. |
 | `image.over-budget` | error | Adding an image would exceed the image store's byte budget. | Remove unused images first, or raise the budget deliberately. |
 
+## `inspect`
+
+| Code | Level | What happened | How to fix it |
+|---|---|---|---|
+| `inspect.ambiguous-selector` | error | More than one node matches the selector, so the target is unclear. | Give the node a unique test ID and select by it. |
+| `inspect.bad-cursor` | error | A snapshot cursor isn't one the inspector issued. | Pass the next_cursor value from the previous page unchanged. |
+| `inspect.bad-node-id` | error | A node ID isn't in the form n<index>v<generation>, such as n3v0. | Use a node ID copied from a snapshot. |
+| `inspect.bad-page-size` | error | A session asked for a page size of zero or above the maximum of 1000 nodes. | Ask for between 1 and 1000 nodes per page. |
+| `inspect.missing-capability` | error | The query needs a capability this session wasn't granted. | Start a session with the capability, or query something it allows. |
+| `inspect.no-frame` | error | The UI hasn't finished a frame yet, so there is nothing to inspect. | Run at least one frame before taking a snapshot. |
+| `inspect.no-match` | error | No node matches the selector. | Check the test ID, role and label against a snapshot. |
+| `inspect.stale-cursor` | error | A snapshot cursor belongs to an earlier frame, so its pages would mix two frames. | Start a new snapshot without a cursor. |
+| `inspect.stale-node` | error | The node was removed; its ID will never find another node. | Take a new snapshot or find the node again with a semantic selector. |
+
 ## `layout`
 
 | Code | Level | What happened | How to fix it |
@@ -96,3 +110,12 @@ Tools match on the code, which never changes meaning once released. Messages may
 | `semantics.duplicate-test-id` | error | Two nodes share a test ID, so tests can't tell them apart. | Make each test ID unique on the screen. |
 | `semantics.missing-label` | error | A button, checkbox or text field has no label, so screen readers can't announce it. | Give the control a label that says what it does. |
 | `semantics.small-touch-target` | warning | An enabled control is smaller than 44x44 logical units, which is hard to tap. | Increase the control's size or padding to at least 44x44. |
+
+## `snapshot`
+
+| Code | Level | What happened | How to fix it |
+|---|---|---|---|
+| `snapshot.cursor-mismatch` | error | An inspector page says it is partial without a next cursor, or the reverse. | Set partial exactly when a next cursor is returned. |
+| `snapshot.duplicate-node` | error | An inspector page lists the same node twice. | Walk the tree once per snapshot. |
+| `snapshot.unredacted-sensitive` | error | An inspector page shows the label or value of a node marked sensitive. | Replace a sensitive node's label and value with [redacted]. |
+| `snapshot.value-without-capability` | error | An inspector page shows a field value or text key although the session lacks the values capability. | Leave values out unless the session was granted the values capability. |

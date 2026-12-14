@@ -9,6 +9,7 @@ description = "Development tool: exports Tessryn's component registry and diagno
 serde_json = "1.0.157"
 tessryn-contracts = { path = "../tessryn-contracts" }
 tessryn-core = { path = "../tessryn-core" }
+tessryn-inspector = { path = "../tessryn-inspector" }
 tessryn-types = { path = "../tessryn-types" }
 
 [lints]

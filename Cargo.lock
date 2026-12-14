@@ -107,6 +107,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tessryn-inspector"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "tessryn-contracts",
+ "tessryn-core",
+ "tessryn-types",
+]
+
+[[package]]
 name = "tessryn-layout"
 version = "0.0.0"
 dependencies = [
@@ -127,6 +137,7 @@ dependencies = [
  "serde_json",
  "tessryn-contracts",
  "tessryn-core",
+ "tessryn-inspector",
  "tessryn-types",
 ]
 

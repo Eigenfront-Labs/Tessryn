@@ -48,6 +48,14 @@ pub enum ContractError {
         /// What's wrong, naming the component and member.
         message: String,
     },
+    /// An inspector page leaks data its capabilities don't allow or is inconsistent.
+    /// `code` is one of [`SNAPSHOT_CODES`](crate::SNAPSHOT_CODES).
+    InvalidSnapshot {
+        /// The stable code.
+        code: &'static str,
+        /// What's wrong, naming the node.
+        message: String,
+    },
     /// A reply reports `error` or `blocked` without a diagnostic explaining why.
     StatusWithoutDiagnostic {
         /// The status reported.
@@ -79,7 +87,7 @@ impl ContractError {
             Self::InvalidDocument { .. } => ERROR_CODES[4],
             Self::PassWithoutEvidence { .. } => ERROR_CODES[5],
             Self::StatusWithoutDiagnostic { .. } => ERROR_CODES[6],
-            Self::InvalidRegistry { code, .. } => code,
+            Self::InvalidRegistry { code, .. } | Self::InvalidSnapshot { code, .. } => code,
         }
     }
 
@@ -115,6 +123,9 @@ impl fmt::Display for ContractError {
                 "requirement {requirement_id} reports pass without evidence"
             ),
             Self::InvalidRegistry { message, .. } => write!(f, "invalid registry: {message}"),
+            Self::InvalidSnapshot { message, .. } => {
+                write!(f, "invalid inspector snapshot: {message}")
+            }
             Self::StatusWithoutDiagnostic { status } => write!(
                 f,
                 "status `{}` needs at least one diagnostic explaining it",

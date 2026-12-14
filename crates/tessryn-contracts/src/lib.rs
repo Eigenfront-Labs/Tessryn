@@ -28,6 +28,7 @@ mod cargo;
 mod diagnostic;
 mod envelope;
 mod error;
+mod inspect;
 mod registry;
 mod verdict;
 mod version;
@@ -36,6 +37,10 @@ pub use cargo::{CARGO_CODES, diagnostics_from_cargo};
 pub use diagnostic::{Diagnostic, DiagnosticCode, InvalidDiagnosticCode, Severity, SourceSpan};
 pub use envelope::{Envelope, Status, parse_envelope};
 pub use error::{ContractError, ERROR_CODES};
+pub use inspect::{
+    FrameCounters, InspectCapability, InspectorPage, KeyInfo, NodeInfo, REDACTED, RectInfo,
+    SNAPSHOT_CODES, SemanticsInfo, parse_inspector_page,
+};
 pub use registry::{
     ComponentContract, EventContract, PropContract, PropKind, REGISTRY_CODES, Registry, Stability,
     parse_registry,
@@ -47,7 +52,7 @@ use tessryn_types::DiagnosticDoc;
 use tessryn_types::DiagnosticLevel::{Error, Warning};
 
 /// Documentation for every code this crate reports: [`ERROR_CODES`],
-/// [`REGISTRY_CODES`] and [`CARGO_CODES`].
+/// [`REGISTRY_CODES`], [`SNAPSHOT_CODES`] and [`CARGO_CODES`].
 pub const DIAGNOSTICS: &[DiagnosticDoc] = &[
     DiagnosticDoc {
         code: "contract.malformed-json",
@@ -128,6 +133,30 @@ pub const DIAGNOSTICS: &[DiagnosticDoc] = &[
         fix: "Name events on_something, such as on_tap.",
     },
     DiagnosticDoc {
+        code: "snapshot.value-without-capability",
+        level: Error,
+        summary: "An inspector page shows a field value or text key although the session lacks the values capability.",
+        fix: "Leave values out unless the session was granted the values capability.",
+    },
+    DiagnosticDoc {
+        code: "snapshot.unredacted-sensitive",
+        level: Error,
+        summary: "An inspector page shows the label or value of a node marked sensitive.",
+        fix: "Replace a sensitive node's label and value with [redacted].",
+    },
+    DiagnosticDoc {
+        code: "snapshot.duplicate-node",
+        level: Error,
+        summary: "An inspector page lists the same node twice.",
+        fix: "Walk the tree once per snapshot.",
+    },
+    DiagnosticDoc {
+        code: "snapshot.cursor-mismatch",
+        level: Error,
+        summary: "An inspector page says it is partial without a next cursor, or the reverse.",
+        fix: "Set partial exactly when a next cursor is returned.",
+    },
+    DiagnosticDoc {
         code: "rustc.compile-error",
         level: Error,
         summary: "The compiler reported an error without its own code. Errors with a code appear as rustc.<code>, such as rustc.e0308; Clippy lints as clippy.<lint>.",
@@ -157,6 +186,7 @@ mod catalogue_tests {
         let mut emitted: Vec<&str> = ERROR_CODES
             .iter()
             .chain(REGISTRY_CODES)
+            .chain(SNAPSHOT_CODES)
             .chain(CARGO_CODES)
             .copied()
             .collect();

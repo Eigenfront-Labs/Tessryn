@@ -255,6 +255,8 @@ struct Tree {
     /// Set when the tree's shape or a layout spec changed, which can change the scene
     /// without any paint output changing or any node moving.
     scene_dirty: bool,
+    /// The report of the last finished frame.
+    last_report: FrameReport,
 }
 
 impl Tree {
@@ -336,6 +338,7 @@ impl Composer {
             root: None,
             scene: None,
             scene_dirty: false,
+            last_report: FrameReport::default(),
         };
         let root = create_node(
             &rt,
@@ -434,6 +437,7 @@ impl Composer {
             }
         }
         tree.report.version = rt.stats().version;
+        tree.last_report = tree.report.clone();
         tree.report.clone()
     }
 
@@ -457,6 +461,26 @@ impl Composer {
     }
 
     // ----- inspection -----
+
+    /// The report of the last finished frame: its number, transaction version and phase
+    /// counters. Frame 0 means no frame has run yet.
+    pub fn last_report(&self) -> &FrameReport {
+        &self.tree.last_report
+    }
+
+    /// Phases the node is waiting for: its dirty flags, which the next frame clears.
+    pub fn pending_phases(&self, node: NodeId) -> Vec<Phase> {
+        let dirty = self.tree.dirty.borrow();
+        Phase::ALL
+            .into_iter()
+            .filter(|p| dirty.phases[p.index()].contains(&node))
+            .collect()
+    }
+
+    /// The node's semantics from the last frame, if it has any.
+    pub fn semantics(&self, node: NodeId) -> Option<Semantics> {
+        output_of::<Semantics>(&self.tree, node, Phase::Semantics)
+    }
 
     /// Whether the node is still mounted.
     pub fn is_mounted(&self, node: NodeId) -> bool {

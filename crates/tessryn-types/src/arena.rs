@@ -82,6 +82,27 @@ impl fmt::Display for NodeId {
     }
 }
 
+impl std::str::FromStr for NodeId {
+    type Err = ();
+
+    /// Parses the [`Display`](fmt::Display) form, such as `n3v0`. The result may name a
+    /// node that no longer exists; look it up to find out.
+    fn from_str(s: &str) -> Result<Self, ()> {
+        let (index, generation) = s
+            .strip_prefix('n')
+            .and_then(|r| r.split_once('v'))
+            .ok_or(())?;
+        let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+        if !digits(index) || !digits(generation) {
+            return Err(());
+        }
+        Ok(Self(RawId {
+            index: index.parse().map_err(|_| ())?,
+            generation: generation.parse().map_err(|_| ())?,
+        }))
+    }
+}
+
 enum Slot<T> {
     Occupied {
         generation: u32,
@@ -318,5 +339,25 @@ mod tests {
         arena.remove(a);
         let b = arena.insert(());
         assert_eq!(b.to_string(), "n0v1");
+        assert_eq!("n0v1".parse::<NodeId>(), Ok(b));
+        assert_ne!(
+            "n0v0".parse::<NodeId>(),
+            Ok(b),
+            "the old generation is a different ID"
+        );
+        for bad in [
+            "",
+            "n",
+            "0v1",
+            "n0",
+            "nv1",
+            "n0v",
+            "n-1v0",
+            "n0v1x",
+            "n+1v0",
+            "n99999999999v0",
+        ] {
+            assert!(bad.parse::<NodeId>().is_err(), "{bad:?} parsed");
+        }
     }
 }

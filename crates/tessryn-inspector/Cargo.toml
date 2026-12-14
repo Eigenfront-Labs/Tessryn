@@ -1,0 +1,15 @@
+[package]
+name = "tessryn-inspector"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Development tool: read-only, redacted snapshots of a running Tessryn UI"
+
+[dependencies]
+serde_json = "1.0.157"
+tessryn-contracts = { path = "../tessryn-contracts" }
+tessryn-core = { path = "../tessryn-core" }
+tessryn-types = { path = "../tessryn-types" }
+
+[lints]
+workspace = true

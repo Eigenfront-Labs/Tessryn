@@ -104,6 +104,20 @@ pub enum Action {
     ScrollBackward,
 }
 
+impl Action {
+    /// The action's stable name, such as `set-text`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Activate => "activate",
+            Self::Toggle => "toggle",
+            Self::SetText => "set-text",
+            Self::Focus => "focus",
+            Self::ScrollForward => "scroll-forward",
+            Self::ScrollBackward => "scroll-backward",
+        }
+    }
+}
+
 /// A node's semantic description.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Semantics {
@@ -119,6 +133,9 @@ pub struct Semantics {
     pub disabled: bool,
     /// A stable ID for tests, set by the app author where role and label are ambiguous.
     pub test_id: Option<String>,
+    /// Whether the label and value hold private data, such as a password or a payment
+    /// field. Development tools never show a sensitive node's label or value.
+    pub sensitive: bool,
     /// What it supports.
     pub actions: Vec<Action>,
 }
@@ -184,6 +201,12 @@ impl Semantics {
     /// Sets the test ID.
     pub fn test_id(mut self, id: impl Into<String>) -> Self {
         self.test_id = Some(id.into());
+        self
+    }
+
+    /// Marks its label and value as private, so development tools never show them.
+    pub fn sensitive(mut self) -> Self {
+        self.sensitive = true;
         self
     }
 

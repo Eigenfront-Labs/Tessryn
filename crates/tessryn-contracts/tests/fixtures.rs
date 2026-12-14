@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use serde_json::Value;
 use tessryn_contracts::{
     Envelope, PropKind, RequirementResult, Severity, Status, Verdict, diagnostics_from_cargo,
-    parse_envelope, parse_registry, parse_requirement_result,
+    parse_envelope, parse_inspector_page, parse_registry, parse_requirement_result,
 };
 
 /// What a fixture must produce: `None` to be accepted, or the expected error code.
@@ -80,6 +80,42 @@ const EXPECTED: &[(&str, Option<&str>)] = &[
         "registry.unknown-prop-kind.json",
         Some("contract.invalid-document"),
     ),
+    ("inspect.ok.json", None),
+    ("inspect.partial.json", None),
+    ("inspect.values-granted.json", None),
+    (
+        "inspect.value-without-capability.json",
+        Some("snapshot.value-without-capability"),
+    ),
+    (
+        "inspect.key-without-capability.json",
+        Some("snapshot.value-without-capability"),
+    ),
+    (
+        "inspect.unredacted-value.json",
+        Some("snapshot.unredacted-sensitive"),
+    ),
+    (
+        "inspect.unredacted-label.json",
+        Some("snapshot.unredacted-sensitive"),
+    ),
+    (
+        "inspect.duplicate-node.json",
+        Some("snapshot.duplicate-node"),
+    ),
+    (
+        "inspect.partial-without-cursor.json",
+        Some("snapshot.cursor-mismatch"),
+    ),
+    (
+        "inspect.cursor-without-partial.json",
+        Some("snapshot.cursor-mismatch"),
+    ),
+    // There is no capability to run code, so a document claiming one is rejected.
+    (
+        "inspect.unknown-capability.json",
+        Some("contract.invalid-document"),
+    ),
 ];
 
 fn dir() -> PathBuf {
@@ -99,8 +135,10 @@ fn outcome(name: &str) -> Option<String> {
         parse_requirement_result(&json).err()
     } else if name.starts_with("registry.") {
         parse_registry(&json).err()
+    } else if name.starts_with("inspect.") {
+        parse_inspector_page(&json).err()
     } else {
-        panic!("fixture {name} must start with envelope., requirement. or registry.");
+        panic!("fixture {name} must start with envelope., requirement., registry. or inspect.");
     };
     err.map(|e| e.code().to_owned())
 }
