@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Architecture docs page: kept local for now, not ready to commit.
+/app/docs/architecture/
+/components/docs/ArchMap.tsx
+/components/docs/ComponentCards.tsx
+/components/docs/FramePhases.tsx
+/lib/architecture.ts

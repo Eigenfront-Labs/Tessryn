@@ -16,3 +16,13 @@ cargo +1.92.0 doc --workspace --no-deps --locked
 ```
 
 Commit the workspace lockfile when dependencies change. Put public design explanations in `docs/` and link them from the README when they affect contributors.
+
+## Roadmap status
+
+`status/roadmap.json` drives the project status on the website. A pull request that changes the framework (`crates/`, `Cargo.toml`, `Cargo.lock` and the other paths in `AGENTS.md`) must update it in the same pull request: the work package's status and note, any gate that now has evidence, a changelog entry and the `updated` date. Check it with:
+
+```sh
+node tools/check-roadmap.mjs --diff origin/main
+```
+
+CI runs the same check. See `AGENTS.md` for the full rules, which apply to people and coding agents alike.

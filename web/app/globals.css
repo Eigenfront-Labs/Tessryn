@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* Inside an element with the `paper` class (light sections, the docs), shared pieces switch palette. */
+@custom-variant paper (&:where(.paper, .paper *));
+
+@theme {
+  --color-ink: #071315;
+  --color-ink-2: #091719;
+  --color-ink-3: #050e10;
+  --color-code: #040b0c;
+  --color-panel: #0c1d20;
+  --color-panel-2: #12282b;
+  --color-line: #1d3337;
+  --color-line-2: #2e4448;
+  --color-line-3: #24393c;
+  --color-text-2: #cfdbd8;
+  --color-muted: #b9c9c6;
+  --color-muted-2: #a9bcb9;
+  --color-muted-3: #7f9592;
+  --color-peach: #f0b987;
+  --color-peach-hi: #ffd7b8;
+  --color-rust: #c0592c;
+  --color-rust-paper: #a9502b;
+  --color-rust-deep: #8a3f1e;
+  --color-teal: #0d3b4a;
+  --color-teal-lift: #2b7c86;
+  --color-paper: #f4eee3;
+  --color-paper-2: #fbf8f2;
+  --color-sand: #eae2d3;
+  --color-paper-line: #c9bfae;
+  --color-paper-line-2: #e2d9c9;
+  --color-paper-muted: #5b6f6e;
+  --color-paper-text: #2c474b;
+
+  --breakpoint-nav: 60rem;
+}
+
+/* next/font exposes the families as CSS variables on <html>. */
+@theme inline {
+  --font-sans: var(--font-inter-tight), system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-ink text-paper font-sans antialiased overflow-x-hidden; }
+  a { @apply text-peach underline-offset-4 hover:text-peach-hi; }
+  .paper a { @apply text-rust-paper hover:text-[#7a3518]; }
+  button { cursor: pointer; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-peach rounded; }
+
+  /* The bird cursor replaces the pointer; set by components/BirdCursor.tsx on fine pointers only. */
+  .has-bird-cursor, .has-bird-cursor * { cursor: none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+}

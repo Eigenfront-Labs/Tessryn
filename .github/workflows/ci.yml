@@ -1,5 +1,8 @@
-name: Rust
-on: [push, pull_request]
+name: CI
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 permissions:
   contents: read
 jobs:
@@ -14,3 +17,30 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo doc --workspace --no-deps --locked
+  roadmap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate status/roadmap.json
+        run: node tools/check-roadmap.mjs
+      - name: Framework changes must update the roadmap
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-roadmap-change')
+        run: node tools/check-roadmap.mjs --diff origin/${{ github.base_ref }}
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: web/package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run build

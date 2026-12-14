@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-14",
+  "current_release": "phase-0",
+  "summary": "A Cargo workspace, a platform-independent core crate and CI. The runtime, mobile hosts and agent tools are designs, not code.",
+  "releases": [
+    {
+      "id": "phase-0",
+      "version": "Phase 0",
+      "label": "internal 0.0.x",
+      "title": "Foundations and device spikes",
+      "range": "2–4 weeks",
+      "scope": "Workspace, CI, initial ADRs, renderer and mobile-surface spikes, schema envelope, deterministic harness.",
+      "gate": "Surface and lifecycle spikes run on real phones; renderer decision documented.",
+      "status": "in-progress"
+    },
+    {
+      "id": "mvp",
+      "version": "MVP",
+      "label": "0.1.x",
+      "title": "Tessryn Tasks on Android and iOS",
+      "range": "+8–16 weeks",
+      "scope": "Core, layout, scene, GPU, basic semantics and input; registry, diagnostics JSON, inspector, headless verifier and the agent loop.",
+      "gate": "All eleven gates M1–M11 pass; limitations and baseline published.",
+      "status": "planned"
+    },
+    {
+      "id": "preview",
+      "version": "0.2–0.4",
+      "label": "developer preview",
+      "title": "Real apps, still experimental",
+      "range": "+4–9 months with alpha",
+      "scope": "Better scrolling and text editing, focus, gestures, navigation, theming, lifecycle, device driver.",
+      "gate": "A notes app passes device and headless tests; an outside developer builds a sample from a clean checkout.",
+      "status": "planned"
+    },
+    {
+      "id": "alpha",
+      "version": "0.5–0.7",
+      "label": "public alpha",
+      "title": "Plugins, MCP and benchmarks",
+      "range": "+4–9 months with preview",
+      "scope": "Plugin contract, capability examples, device automation, thin MCP adapter, benchmark suites, docs.",
+      "gate": "A third-party plugin; two outside contributors reproduce the build; comparisons published, failures included.",
+      "status": "planned"
+    },
+    {
+      "id": "beta",
+      "version": "0.8–0.9",
+      "label": "beta",
+      "title": "Complete the hard parts",
+      "range": "6–18+ months with 1.0",
+      "scope": "Full advertised text, IME, accessibility and lifecycle; signing and release workflow; security review.",
+      "gate": "No unresolved critical or high defects; independent unsafe and security review; real-device matrix.",
+      "status": "planned"
+    },
+    {
+      "id": "v1",
+      "version": "1.0",
+      "label": "stable",
+      "title": "Mobile-first production SDK",
+      "range": "6–18+ months with beta",
+      "scope": "Android and iOS SDK, dev host, core widgets, typed navigation, plugin SDK, stable CLI and registry protocol.",
+      "gate": "Stable release criteria met, a validated distribution path and a security process.",
+      "status": "planned"
+    },
+    {
+      "id": "v1x",
+      "version": "1.x",
+      "label": "ecosystem",
+      "title": "Additive growth",
+      "range": "no estimate",
+      "scope": "More widgets, native view embedding, desktop host work, richer dev tools, plugin catalogue.",
+      "gate": "Each capability conformance-tested, backward compatible.",
+      "status": "planned"
+    },
+    {
+      "id": "v2",
+      "version": "2.0",
+      "label": "horizon",
+      "title": "Only if it's justified",
+      "range": "no estimate",
+      "scope": "Desktop parity, a web subset via WASM, advanced rendering, opt-in app actions for agents.",
+      "gate": "Separate RFCs, migration path and a justified major-version boundary.",
+      "status": "planned"
+    }
+  ],
+  "gates": [
+    { "id": "M1", "area": "Build", "evidence_required": "Clean-checkout build; runs on real Android and iOS arm64 devices and a macOS host", "status": "not-run", "evidence": [] },
+    { "id": "M2", "area": "Core", "evidence_required": "Keyed state, stale IDs rejected, scoped cleanup, incremental-vs-full equivalence", "status": "not-run", "evidence": [] },
+    { "id": "M3", "area": "Layout", "evidence_required": "Deterministic geometry; 100k-row list mounts only visible rows plus overscan", "status": "not-run", "evidence": [] },
+    { "id": "M4", "area": "Render", "evidence_required": "Rect, text, clip, transform and alpha scenes; resource caps; suspend and resume", "status": "not-run", "evidence": [] },
+    { "id": "M5", "area": "Input + semantics", "evidence_required": "Tap, scroll, focus and text on both phones; VoiceOver and TalkBack activate controls", "status": "not-run", "evidence": [] },
+    { "id": "M6", "area": "Agent discovery", "evidence_required": "Registry generated for every MVP widget and matches the compiled API", "status": "not-run", "evidence": [] },
+    { "id": "M7", "area": "Inspect + test", "evidence_required": "Snapshot of tree, geometry, semantics and counters; no secrets; deterministic tests", "status": "not-run", "evidence": [] },
+    { "id": "M8", "area": "Agent proof", "evidence_required": "5 held-out tasks × 3 trials, target 12 of 15; one full inspect–repair–verify loop", "status": "not-run", "evidence": [] },
+    { "id": "M9", "area": "Runtime proof", "evidence_required": "Zero frames on a 60 s static screen; paint-only fixture skips layout; published traces", "status": "not-run", "evidence": [] },
+    { "id": "M10", "area": "Isolation", "evidence_required": "Release binary has no inspector, MCP listener or LLM requirement; runs offline", "status": "not-run", "evidence": [] },
+    { "id": "M11", "area": "Quality", "evidence_required": "CI, fuzz and property tests, licences, security contact, public limitations", "status": "not-run", "evidence": [] }
+  ],
+  "work_packages": [
+    { "id": "B00", "name": "Workspace", "status": "in-progress", "note": "Cargo workspace, tessryn-core crate and Rust CI exist. Forbidden-dependency fixture not yet added." },
+    { "id": "B01", "name": "Contract envelope", "status": "not-started", "note": "" },
+    { "id": "B02", "name": "Mobile / GPU spikes", "status": "not-started", "note": "" },
+    { "id": "B03", "name": "Identity + reactivity", "status": "not-started", "note": "" },
+    { "id": "B04", "name": "Composition + scheduler", "status": "not-started", "note": "" },
+    { "id": "B05", "name": "Layout + semantics", "status": "not-started", "note": "" },
+    { "id": "B06", "name": "Scene + reference backend", "status": "not-started", "note": "" },
+    { "id": "B07", "name": "GPU adapter", "status": "not-started", "note": "" },
+    { "id": "B08", "name": "Platform events", "status": "not-started", "note": "" },
+    { "id": "B09", "name": "Text, input, a11y", "status": "not-started", "note": "" },
+    { "id": "B10", "name": "Minimal widget kit", "status": "not-started", "note": "" },
+    { "id": "B11", "name": "Registry + diagnostics", "status": "not-started", "note": "" },
+    { "id": "B12", "name": "Inspector", "status": "not-started", "note": "" },
+    { "id": "B13", "name": "Headless tests", "status": "not-started", "note": "" },
+    { "id": "B14", "name": "CLI + verifier", "status": "not-started", "note": "" },
+    { "id": "B15", "name": "Reference app", "status": "not-started", "note": "" },
+    { "id": "B16", "name": "Benchmarks", "status": "not-started", "note": "" }
+  ],
+  "changelog": [
+    { "date": "2026-12-14", "packages": ["B00"], "summary": "Initial Cargo workspace, tessryn-core crate, documentation and CI pipeline." },
+    { "date": "2026-12-14", "packages": [], "summary": "Project website added; roadmap status now read from status/roadmap.json." }
+  ]
+}
