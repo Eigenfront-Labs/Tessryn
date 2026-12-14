@@ -131,12 +131,8 @@ impl Fill {
                 for pair in stops.windows(2) {
                     let ((o0, c0), (o1, c1)) = (pair[0], pair[1]);
                     if t <= o1 {
-                        let span = o1 - o0;
-                        return if span > 0.0 {
-                            c0.lerp(c1, (t - o0) / span)
-                        } else {
-                            c1
-                        };
+                        // `t` is past `o0` (earlier stops returned already), so `o1 > o0`.
+                        return c0.lerp(c1, (t - o0) / (o1 - o0));
                     }
                 }
                 stops.last().map_or(Color::TRANSPARENT, |s| s.1)

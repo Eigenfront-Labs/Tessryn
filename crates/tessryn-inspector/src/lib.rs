@@ -324,7 +324,10 @@ impl Inspector {
             }
         };
         let all = Self::walk(ui);
-        if offset == 0 && cursor.is_some() || offset > all.len() {
+        // Cursors are only ever issued for a later page that has nodes, so one at the
+        // start or at (or past) the end was made up.
+        let issued = cursor.is_none() || (offset > 0 && offset < all.len());
+        if !issued {
             return Err(InspectError::new(
                 "inspect.bad-cursor",
                 "the cursor points outside the snapshot",

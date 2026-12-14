@@ -343,4 +343,82 @@ mod tests {
         p.padded(None, "rustc", 7);
         assert_eq!(p.finish(), "rustc  ", "no empty escape for unstyled text");
     }
+
+    fn plain(draw: impl FnOnce(&mut Painter)) -> String {
+        let mut p = Painter::new(ColorMode::Never);
+        draw(&mut p);
+        p.finish()
+    }
+
+    #[test]
+    fn bars_split_the_width_by_share_and_give_the_rest_to_the_last_part() {
+        assert_eq!(
+            plain(|p| {
+                p.bar(&[(Mark::Pass, 3), (Mark::Fail, 1)], 8);
+            }),
+            "██████▒▒"
+        );
+        assert_eq!(
+            plain(|p| {
+                p.bar(&[(Mark::Pass, 1), (Mark::Fail, 1), (Mark::Blocked, 1)], 10);
+            }),
+            "███▒▒▒▒▒▒▒",
+            "3 + 3, and the last part takes the 4 left over"
+        );
+        assert_eq!(
+            plain(|p| {
+                p.bar(&[(Mark::Pass, 0)], 8);
+            }),
+            "",
+            "nothing to show"
+        );
+    }
+
+    #[test]
+    fn the_header_puts_the_context_at_column_72() {
+        let text = plain(|p| {
+            p.header("doctor", "abc");
+        });
+        let line = text.lines().nth(1).unwrap();
+        assert!(
+            line.starts_with("  tessryn › doctor") && line.ends_with("abc"),
+            "{line:?}"
+        );
+        assert_eq!(line.chars().count(), 72, "{line:?}");
+        let long = "x".repeat(80);
+        let text = plain(|p| {
+            p.header("verify", &long);
+        });
+        assert!(
+            text.contains(&format!("verify  {long}")),
+            "at least two spaces before a long context"
+        );
+    }
+
+    #[test]
+    fn colours_map_to_the_nearest_cube_level() {
+        assert_eq!(to_256(Rgb(0, 0, 0)), 16);
+        assert_eq!(to_256(Rgb(255, 255, 255)), 231);
+        assert_eq!(
+            to_256(Rgb(47, 48, 114)),
+            16 + 6 + 1,
+            "47 is level 0, 48 and 114 level 1"
+        );
+        assert_eq!(to_256(Rgb(115, 0, 0)), 16 + 36 * 2, "115 is level 2");
+    }
+
+    #[test]
+    fn every_mark_has_a_word() {
+        let marks = [
+            Mark::Pass,
+            Mark::Fail,
+            Mark::Blocked,
+            Mark::NotRun,
+            Mark::Warn,
+        ];
+        assert_eq!(
+            marks.map(Mark::word),
+            ["pass", "fail", "blocked", "not run", "warning"]
+        );
+    }
 }

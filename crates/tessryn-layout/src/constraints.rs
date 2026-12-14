@@ -197,15 +197,6 @@ impl Constraints {
             *self
         }
     }
-
-    /// The same constraints with the height unbounded and its minimum zero.
-    pub(crate) fn unbounded_height(&self) -> Self {
-        Self {
-            min_height: 0.0,
-            max_height: f32::INFINITY,
-            ..*self
-        }
-    }
 }
 
 #[cfg(test)]

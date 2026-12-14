@@ -359,20 +359,12 @@ impl LayoutTree {
             node.measured = Some(m);
             node.cache = Some((c, m));
             node.dirty = false;
-            // Measured again, so it and its children must be placed again.
+            // Measured again, so its children's positions must be applied when it's
+            // placed. A child that wasn't measured again keeps its own subtree, so
+            // placing it updates only its own transform.
             node.placed = false;
-            // Children's final placement is applied when this node is placed.
-            for child in node.children.clone() {
-                self.place_pending(child);
-            }
         }
         m
-    }
-
-    fn place_pending(&mut self, child: NodeId) {
-        if let Some(n) = self.nodes.get_mut(&child) {
-            n.placed = false;
-        }
     }
 
     /// Commits positions as transforms, top-down, recording what moved.
@@ -385,8 +377,8 @@ impl LayoutTree {
             .post_transform()
             .then(Transform::translate(position.x, position.y));
         let was_placed = node.placed;
-        if node.to_parent != to_parent || !was_placed {
-            if node.to_parent != to_parent && !pass.out.moved.contains(&id) {
+        if node.to_parent != to_parent {
+            if !pass.out.moved.contains(&id) {
                 pass.out.moved.push(id);
             }
             node.to_parent = to_parent;
@@ -567,7 +559,11 @@ impl LayoutTree {
                         "a scroll container needs a bounded height".into(),
                     );
                 }
-                let child_c = c.loosen().unbounded_height();
+                // Children may be as tall as they like; the scroll shows a window of them.
+                let child_c = Constraints {
+                    max_height: f32::INFINITY,
+                    ..c.loosen()
+                };
                 let sizes: Vec<Size> = children
                     .iter()
                     .map(|ch| self.measure(*ch, child_c, pass).size)

@@ -6,8 +6,10 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use tessryn_cli::process::Outcome;
-use tessryn_cli::verify::{Check, Manifest, Runner, classify, reply, verify, verify_with_progress};
-use tessryn_contracts::{Provenance, Status, Verdict, parse_verification_report};
+use tessryn_cli::verify::{
+    CargoRunner, Check, Manifest, Runner, classify, reply, verify, verify_with_progress,
+};
+use tessryn_contracts::{Provenance, Severity, Status, Verdict, parse_verification_report};
 
 /// Real libtest output for one test run with `--exact`.
 fn libtest(name: &str, result: &str) -> String {
@@ -307,6 +309,14 @@ fn bad_manifests_are_refused() {
             one(&good.replace(r#""test":"x""#, r#""test":"""#)),
         ),
         (
+            "empty package",
+            one(&good.replace(r#""package":"p""#, r#""package":"""#)),
+        ),
+        (
+            "empty target",
+            one(&good.replace(r#""target":"t""#, r#""target":"""#)),
+        ),
+        (
             "unknown check kind",
             one(&good.replace("cargo-test", "self-report")),
         ),
@@ -421,4 +431,61 @@ fn the_workspace_is_the_nearest_folder_with_a_workspace_manifest() {
         "a crate's own Cargo.toml has no [workspace], so it keeps looking up"
     );
     assert_eq!(tessryn_cli::find_workspace(std::path::Path::new("/")), None);
+}
+
+#[test]
+fn failures_and_odd_statuses_say_what_happened() {
+    let problem = |stdout: String| classify(&outcome(Some(101), &stdout, ""), "a_test");
+    let failed = problem(libtest("a_test", "FAILED"));
+    assert_eq!(failed.verdict, Verdict::Fail);
+    assert_eq!(failed.problem.unwrap().1, "a_test failed");
+    let odd = problem(libtest("a_test", "bench"));
+    assert_eq!(
+        odd.verdict,
+        Verdict::Fail,
+        "an unknown status is not a pass or an ignore"
+    );
+    assert_eq!(odd.problem.unwrap().0, "verify.test-failed");
+}
+
+#[test]
+fn failures_are_errors_and_other_problems_are_warnings() {
+    let (_, diagnostics) = verify(&manifest(MIXED), &runner(), &log_dir());
+    let severity = |id: &str| {
+        diagnostics
+            .iter()
+            .find(|d| d.message.starts_with(id))
+            .unwrap_or_else(|| panic!("no diagnostic for {id}"))
+            .severity
+    };
+    assert_eq!(severity("A-FAIL-01"), Severity::Error);
+    assert_eq!(severity("A-DEVICE-01"), Severity::Warning);
+    assert_eq!(severity("A-MISSING-01"), Severity::Warning);
+}
+
+/// The real runner, on two small tests of this workspace: one in a library's unit
+/// tests and one in an integration test file.
+#[test]
+fn the_cargo_runner_runs_one_exact_test() {
+    let runner = CargoRunner {
+        workspace: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    };
+    let limit = Duration::from_secs(600);
+    for (target, test) in [
+        ("lib", "geometry::tests::rect_edges_and_bounds"),
+        ("arena", "ids_expose_their_slot_and_generation"),
+    ] {
+        let o = runner.cargo_test("tessryn-types", target, test, limit);
+        assert!(o.success(), "{target}: {o:?}");
+        assert!(
+            o.stdout.contains(&format!("test {test} ... ok")),
+            "{target}: {}",
+            o.stdout
+        );
+        assert!(
+            o.stdout.contains("1 passed"),
+            "--exact runs only that test: {}",
+            o.stdout
+        );
+    }
 }

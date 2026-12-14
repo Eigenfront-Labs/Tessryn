@@ -393,7 +393,9 @@ impl Runtime {
         }
         let id = inner.scopes.insert(ScopeData {
             parent: Some(parent),
-            ..ScopeData::default()
+            children: Vec::new(),
+            nodes: Vec::new(),
+            cleanups: Vec::new(),
         });
         if let Some(p) = inner.scopes.get_mut(parent) {
             p.children.push(id);

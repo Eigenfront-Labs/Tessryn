@@ -21,6 +21,7 @@ use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use process::Outcome;
 use serde_json::{Value, json};
 use tessryn_contracts::{
     Diagnostic, DiagnosticCode, Envelope, Provenance, Severity, Status, Verdict,
@@ -438,6 +439,11 @@ struct Item {
 
 /// Looks for an installed NDK in the usual SDK folders, newest version first.
 fn find_ndk() -> Option<PathBuf> {
+    newest_ndk(&sdk_roots())
+}
+
+/// Where Android SDKs usually live: the SDK variables first, then the default folders.
+fn sdk_roots() -> Vec<PathBuf> {
     let home = std::env::var("HOME").unwrap_or_default();
     let mut roots: Vec<PathBuf> = ["ANDROID_HOME", "ANDROID_SDK_ROOT"]
         .iter()
@@ -447,6 +453,11 @@ fn find_ndk() -> Option<PathBuf> {
     roots.push(PathBuf::from(&home).join("Library/Android/sdk"));
     roots.push(PathBuf::from("/Users/Shared/Android/sdk"));
     roots.push(PathBuf::from(&home).join("Android/Sdk"));
+    roots
+}
+
+/// The newest version folder under the first root with an `ndk` folder that has one.
+fn newest_ndk(roots: &[PathBuf]) -> Option<PathBuf> {
     for root in roots {
         let Ok(entries) = std::fs::read_dir(root.join("ndk")) else {
             continue;
@@ -470,6 +481,34 @@ fn find_ndk() -> Option<PathBuf> {
         }
     }
     None
+}
+
+/// Whether `rustup target list --installed` lists `target`.
+fn has_target(installed: &str, target: &str) -> bool {
+    installed.lines().any(|l| l.trim() == target)
+}
+
+/// The fix and message for a missing NDK: point at one that's installed when there
+/// is one. Only used when `ANDROID_NDK_HOME` isn't set to a folder.
+fn ndk_advice(set: bool, found: Option<&Path>) -> (String, String) {
+    match (set, found) {
+        (false, Some(path)) => (
+            format!("export ANDROID_NDK_HOME={}", path.display()),
+            format!(
+                "an NDK is installed at {} but ANDROID_NDK_HOME isn't set",
+                path.display()
+            ),
+        ),
+        _ => (
+            "install the NDK with Android Studio's SDK Manager, then set ANDROID_NDK_HOME".into(),
+            "no Android NDK found".into(),
+        ),
+    }
+}
+
+/// Progress lines go to stderr only for people: in text mode, to a terminal.
+fn shows_progress(format: Format, terminal: &Terminal) -> bool {
+    format != Format::Json && terminal.stderr_is_terminal
 }
 
 /// `tessryn doctor`: checks the toolchain and mobile build tools, changing nothing.
@@ -529,7 +568,7 @@ pub fn doctor(ctx: &Ctx) -> Output {
     let installed =
         quick("rustup", &["target", "list", "--installed"], &ctx.workspace).unwrap_or_default();
     let mut target = |group: &'static str, label: &'static str, t: &str| {
-        let ok = installed.lines().any(|l| l.trim() == t);
+        let ok = has_target(&installed, t);
         items.push(Item {
             group,
             id: format!("target:{t}"),
@@ -550,20 +589,7 @@ pub fn doctor(ctx: &Ctx) -> Output {
     let set = ["ANDROID_NDK_HOME", "ANDROID_NDK_ROOT"]
         .iter()
         .find_map(|v| std::env::var(v).ok().filter(|p| Path::new(p).is_dir()));
-    let found = find_ndk();
-    let (fix, message) = match (&set, &found) {
-        (None, Some(path)) => (
-            format!("export ANDROID_NDK_HOME={}", path.display()),
-            format!(
-                "an NDK is installed at {} but ANDROID_NDK_HOME isn't set",
-                path.display()
-            ),
-        ),
-        _ => (
-            "install the NDK with Android Studio's SDK Manager, then set ANDROID_NDK_HOME".into(),
-            "no Android NDK found".into(),
-        ),
-    };
+    let (fix, message) = ndk_advice(set.is_some(), find_ndk().as_deref());
     items.push(Item {
         group: "Android",
         id: "android-ndk".into(),
@@ -605,6 +631,11 @@ pub fn doctor(ctx: &Ctx) -> Output {
         });
     }
 
+    doctor_report(ctx, &items)
+}
+
+/// The `doctor` reply for the items it found.
+fn doctor_report(ctx: &Ctx, items: &[Item]) -> Output {
     let required_failed = items.iter().any(|i| i.required && !i.ok);
     let missing = items.iter().filter(|i| !i.required && !i.ok).count();
     let mut e = ctx.envelope(
@@ -816,6 +847,11 @@ pub fn check(ctx: &Ctx, timeout: Duration) -> Output {
         &ctx.workspace,
         timeout,
     );
+    check_report(ctx, &o)
+}
+
+/// The `check` reply for a finished `cargo check --message-format=json` run.
+fn check_report(ctx: &Ctx, o: &Outcome) -> Output {
     let mut diagnostics = diagnostics_from_cargo(&o.stdout, Some(&ctx.workspace.to_string_lossy()));
     let errors = diagnostics
         .iter()
@@ -897,6 +933,11 @@ pub fn test(ctx: &Ctx, timeout: Duration) -> Output {
         &ctx.workspace,
         timeout,
     );
+    test_report(ctx, &o)
+}
+
+/// The `test` reply for a finished `cargo test` run.
+fn test_report(ctx: &Ctx, o: &Outcome) -> Output {
     let (passed, failed, ignored, failures) = parse_test_output(&o.stdout);
     let mut diagnostics = Vec::new();
     if o.timed_out {
@@ -1347,7 +1388,7 @@ pub fn run(args: &[String], cwd: &Path, terminal: &Terminal) -> Output {
         });
     };
     let mut ctx = Ctx::new(workspace.clone(), format);
-    ctx.progress = format != Format::Json && terminal.stderr_is_terminal;
+    ctx.progress = shows_progress(format, terminal);
     match command {
         "doctor" => doctor(&ctx),
         "components" => components(&ctx),
@@ -1365,5 +1406,471 @@ pub fn run(args: &[String], cwd: &Path, terminal: &Terminal) -> Output {
             )
         }
         other => bad(format!("unknown command {other:?}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ctx_in(workspace: PathBuf, format: Format) -> Ctx {
+        Ctx {
+            workspace,
+            revision: "0123456789abcdef".into(),
+            target: "test-target".into(),
+            format,
+            progress: false,
+        }
+    }
+
+    fn text_ctx() -> Ctx {
+        ctx_in(PathBuf::from("."), Format::Text(ColorMode::Never))
+    }
+
+    fn json(out: &Output) -> Envelope<Value> {
+        serde_json::from_str(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", out.stdout))
+    }
+
+    fn codes(e: &Envelope<Value>) -> Vec<&str> {
+        e.diagnostics.iter().map(|d| d.code.as_str()).collect()
+    }
+
+    fn outcome(code: Option<i32>, stdout: &str, stderr: &str) -> Outcome {
+        Outcome {
+            code,
+            stdout: stdout.into(),
+            stderr: stderr.into(),
+            ..Outcome::default()
+        }
+    }
+
+    /// A new folder under the system temp folder, empty.
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("tessryn-cli-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn git(dir: &Path, args: &[&str]) {
+        let mut all = vec![
+            "-c",
+            "user.name=test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+        ];
+        all.extend_from_slice(args);
+        let o = process::run("git", &all, dir, Duration::from_secs(30));
+        assert!(o.success(), "git {args:?}: {o:?}");
+    }
+
+    #[test]
+    fn small_text_helpers() {
+        assert_eq!(short("0123456789abcdef"), "0123456");
+        assert_eq!(short("abc"), "abc");
+        assert_eq!(tail("a\nb\nc", 2), "b\nc");
+        assert_eq!(tail("a", 5), "a");
+        assert_eq!(text_ctx().context(), "0123456 · test-target");
+        assert_eq!(severity_mark(Severity::Error), Mark::Fail);
+        assert_eq!(severity_mark(Severity::Warning), Mark::Warn);
+    }
+
+    #[test]
+    fn at_most_max_diagnostics_are_sent_with_a_note_for_the_rest() {
+        let many = |n: usize| {
+            (0..n)
+                .map(|_| diag("cli.timeout", Severity::Error, "x"))
+                .collect()
+        };
+        let exact = cap(many(MAX_DIAGNOSTICS));
+        assert_eq!(exact.len(), MAX_DIAGNOSTICS, "nothing dropped, so no note");
+        let over = cap(many(MAX_DIAGNOSTICS + 3));
+        assert_eq!(over.len(), MAX_DIAGNOSTICS + 1);
+        let note = over.last().unwrap();
+        assert_eq!(note.code.as_str(), "cli.output-truncated");
+        assert_eq!(note.message, "3 more diagnostics were not sent");
+    }
+
+    #[test]
+    fn progress_shows_only_in_text_mode_on_a_terminal() {
+        let tty = Terminal {
+            stderr_is_terminal: true,
+            ..Terminal::default()
+        };
+        let text = Format::Text(ColorMode::Never);
+        assert!(shows_progress(text, &tty));
+        assert!(!shows_progress(Format::Json, &tty));
+        assert!(!shows_progress(text, &Terminal::default()));
+    }
+
+    #[test]
+    fn targets_match_whole_lines() {
+        let installed = "aarch64-apple-darwin\n  aarch64-linux-android  \n";
+        assert!(has_target(installed, "aarch64-linux-android"));
+        assert!(!has_target(installed, "aarch64-linux"));
+    }
+
+    #[test]
+    fn a_found_ndk_gives_its_export_line_only_when_the_variable_is_unset() {
+        let path = Path::new("/sdk/ndk/29.0.1");
+        let (fix, message) = ndk_advice(false, Some(path));
+        assert_eq!(fix, "export ANDROID_NDK_HOME=/sdk/ndk/29.0.1");
+        assert!(message.contains("/sdk/ndk/29.0.1"), "{message}");
+        assert_eq!(ndk_advice(false, None).1, "no Android NDK found");
+    }
+
+    #[test]
+    fn the_newest_ndk_version_wins() {
+        let empty = scratch("ndk-empty");
+        let sdk = scratch("ndk-sdk");
+        for v in ["9.1.0", "25.2.9519653", "25.10.0"] {
+            std::fs::create_dir_all(sdk.join("ndk").join(v)).unwrap();
+        }
+        std::fs::write(sdk.join("ndk/99.0.0"), "a file, not a version folder").unwrap();
+        assert_eq!(
+            newest_ndk(&[empty.clone(), sdk.clone()]),
+            Some(sdk.join("ndk/25.10.0")),
+            "compared as numbers, skipping roots with no ndk folder"
+        );
+        assert_eq!(newest_ndk(&[empty]), None);
+        assert!(sdk_roots().contains(&PathBuf::from("/Users/Shared/Android/sdk")));
+    }
+
+    fn item(group: &'static str, id: &str, ok: bool, required: bool) -> Item {
+        Item {
+            group,
+            id: id.into(),
+            label: if id == "rustc" { "rustc" } else { "thing" },
+            ok,
+            required,
+            found: ok.then(|| format!("{id} 1.0")),
+            expected: Some("1.0".into()),
+            fix: Some(format!("install {id}")),
+            code: "doctor.missing-tool",
+            message: format!("{id} is missing"),
+        }
+    }
+
+    #[test]
+    fn doctor_status_follows_required_and_optional_items() {
+        let run = |items: &[Item]| json(&doctor_report(&ctx_in(".".into(), Format::Json), items));
+        let all_ok = [
+            item("Toolchain", "rustc", true, true),
+            item("Android", "ndk", true, false),
+        ];
+        let e = run(&all_ok);
+        assert_eq!(e.status, Status::Ok);
+        assert!(e.diagnostics.is_empty());
+        assert!(
+            e.data["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|i| i["fix"].is_null())
+        );
+
+        let e = run(&[
+            item("Toolchain", "rustc", true, true),
+            item("Android", "ndk", false, false),
+        ]);
+        assert_eq!(e.status, Status::Blocked);
+        assert_eq!(e.diagnostics[0].severity, Severity::Warning);
+        assert_eq!(e.data["items"][1]["fix"], "install ndk");
+
+        let e = run(&[
+            item("Toolchain", "rustc", false, true),
+            item("Android", "ndk", true, false),
+        ]);
+        assert_eq!(e.status, Status::Error);
+        assert_eq!(e.diagnostics[0].severity, Severity::Error);
+        assert_eq!(e.diagnostics[0].hint.as_deref(), Some("install rustc"));
+    }
+
+    #[test]
+    fn doctor_text_groups_items_and_shows_the_pin_only_for_rustc() {
+        let items = [
+            item("Android", "ndk", true, false),
+            item("Toolchain", "rustc", true, true),
+            item("iOS", "xcode", false, false),
+        ];
+        let text = doctor_report(&text_ctx(), &items).stdout;
+        let at = |s: &str| {
+            text.find(s)
+                .unwrap_or_else(|| panic!("no {s:?} in\n{text}"))
+        };
+        assert!(at("Toolchain") < at("rustc 1.0") && at("rustc 1.0") < at("Android"));
+        assert!(at("Android") < at("ndk 1.0") && at("ndk 1.0") < at("iOS"));
+        assert!(text.contains("rustc 1.0  (pinned 1.0)"), "{text}");
+        assert_eq!(text.matches("(pinned").count(), 1, "{text}");
+        assert!(text.contains("1.0 not installed") && text.contains("→ install xcode"));
+        assert!(
+            !text.contains("→ install ndk"),
+            "no fix for an item that's ok"
+        );
+        assert!(text.contains("1 mobile item is missing"), "{text}");
+    }
+
+    fn compiler_error() -> String {
+        json!({
+            "reason": "compiler-message",
+            "message": {
+                "level": "error", "message": "mismatched types", "code": {"code": "E0308"},
+                "spans": [{"file_name": "src/a.rs", "is_primary": true, "line_start": 3, "column_start": 7}],
+                "children": []
+            }
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn check_counts_errors_and_warnings_and_explains_a_failed_run() {
+        let run = |o: Outcome| json(&check_report(&ctx_in(".".into(), Format::Json), &o));
+        // A line that isn't JSON becomes one warning.
+        let e = run(outcome(Some(0), "not json", ""));
+        assert_eq!(
+            (
+                e.status,
+                e.data["errors"].clone(),
+                e.data["warnings"].clone()
+            ),
+            (Status::Ok, json!(0), json!(1))
+        );
+        assert_eq!(codes(&e), ["cargo.malformed-message"]);
+
+        let e = run(outcome(
+            Some(0),
+            &format!("{}\nnot json", compiler_error()),
+            "",
+        ));
+        assert_eq!(
+            (
+                e.status,
+                e.data["errors"].clone(),
+                e.data["warnings"].clone()
+            ),
+            (Status::Error, json!(1), json!(1))
+        );
+
+        let e = run(outcome(Some(101), "", "line 1\nboom"));
+        assert_eq!(e.status, Status::Error);
+        assert_eq!(codes(&e), ["cli.command-failed"]);
+        assert_eq!(e.diagnostics[0].message, "cargo check failed: line 1\nboom");
+
+        let e = run(Outcome {
+            timed_out: true,
+            ..Outcome::default()
+        });
+        assert_eq!(codes(&e), ["cli.timeout"]);
+
+        let ok = check_report(&text_ctx(), &outcome(Some(0), "", "")).stdout;
+        assert!(ok.contains("✓ compiles  0 errors · 0 warnings"), "{ok}");
+        let bad = check_report(&text_ctx(), &outcome(Some(0), &compiler_error(), "")).stdout;
+        assert!(
+            bad.contains("✗ doesn't compile  1 error · 0 warnings"),
+            "{bad}"
+        );
+    }
+
+    const LIBTEST_FAIL: &str = "test a::broken ... FAILED\n\ntest result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out\n";
+    const LIBTEST_PASS: &str =
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n";
+
+    #[test]
+    fn test_totals_and_the_reason_for_a_failed_run() {
+        let run = |o: Outcome| json(&test_report(&ctx_in(".".into(), Format::Json), &o));
+        let e = run(outcome(Some(0), LIBTEST_PASS, ""));
+        assert_eq!((e.status, e.data["passed"].clone()), (Status::Ok, json!(4)));
+        assert!(e.diagnostics.is_empty());
+
+        let e = run(outcome(Some(101), LIBTEST_FAIL, ""));
+        assert_eq!(e.status, Status::Error);
+        assert_eq!(codes(&e), ["cli.tests-failed"]);
+        assert_eq!(e.data["failures"], json!(["a::broken"]));
+
+        let e = run(outcome(Some(0), LIBTEST_FAIL, ""));
+        assert_eq!(
+            e.status,
+            Status::Error,
+            "a failed test fails even with a clean exit"
+        );
+
+        let e = run(outcome(Some(101), "", "could not compile"));
+        assert_eq!(codes(&e), ["cli.command-failed"]);
+        assert_eq!(
+            e.diagnostics[0].message,
+            "cargo test failed: could not compile"
+        );
+
+        let e = run(Outcome {
+            timed_out: true,
+            ..Outcome::default()
+        });
+        assert_eq!(codes(&e), ["cli.timeout"]);
+    }
+
+    #[test]
+    fn test_text_lists_failed_tests_or_else_the_reason() {
+        let text = |o: Outcome| test_report(&text_ctx(), &o).stdout;
+        let pass = text(outcome(Some(0), LIBTEST_PASS, ""));
+        assert!(
+            pass.contains("✓ pass  4 passed · 0 failed · 0 ignored"),
+            "{pass}"
+        );
+        assert!(!pass.contains("Failed") && !pass.contains('✗'), "{pass}");
+
+        let fail = text(outcome(Some(101), LIBTEST_FAIL, ""));
+        assert!(
+            fail.contains("Failed") && fail.contains("✗ a::broken"),
+            "{fail}"
+        );
+        assert!(
+            !fail.contains("cli.tests-failed"),
+            "the names say it: {fail}"
+        );
+        assert!(
+            fail.contains("✗ fail  3 passed · 1 failed · 2 ignored"),
+            "{fail}"
+        );
+
+        let broken = text(outcome(Some(101), "", "could not compile"));
+        assert!(
+            broken.contains("cli.command-failed") && broken.contains("could not compile"),
+            "{broken}"
+        );
+    }
+
+    #[test]
+    fn components_text_says_there_are_none_yet() {
+        let text = components(&text_ctx()).stdout;
+        assert!(text.contains("No public components yet"), "{text}");
+        assert!(!text.contains("invalid"), "{text}");
+    }
+
+    #[test]
+    fn diagnostics_text_has_one_section_per_namespace_and_marks_each_level() {
+        let text = diagnostics(&text_ctx(), false).stdout;
+        let docs = diagnostic_catalog();
+        let mut namespaces: Vec<&str> = docs
+            .iter()
+            .map(|d| d.code.split('.').next().unwrap())
+            .collect();
+        namespaces.dedup();
+        let lines: Vec<&str> = text.lines().collect();
+        for (n, ns) in namespaces.iter().enumerate() {
+            let heading = format!("  {ns}");
+            let at = lines
+                .iter()
+                .position(|l| *l == heading)
+                .unwrap_or_else(|| panic!("no {ns} section"));
+            assert_eq!(lines.iter().filter(|l| **l == heading).count(), 1, "{ns}");
+            assert!(
+                lines[at - 1].is_empty() && !lines[at - 2].is_empty(),
+                "one blank line before each section ({ns}, number {n})"
+            );
+        }
+        for d in &docs {
+            let mark = if d.level == tessryn_types::DiagnosticLevel::Error {
+                "✗"
+            } else {
+                "!"
+            };
+            let line = lines.iter().find(|l| l.contains(d.code)).unwrap();
+            assert!(line.contains(mark), "{line}");
+        }
+    }
+
+    #[test]
+    fn diagnostic_lines_show_the_source_and_the_fix() {
+        let mut d = diag("cli.timeout", Severity::Error, "too slow");
+        d.source = Some(tessryn_contracts::SourceSpan {
+            file: "src/a.rs".into(),
+            line: 3,
+            column: 7,
+        });
+        d.hint = Some("try again".into());
+        let mut p = Painter::new(ColorMode::Never);
+        diagnostic_lines(&mut p, &[d]);
+        let text = p.finish();
+        assert!(
+            text.contains("✗ cli.timeout  src/a.rs:3:7") && text.contains("too slow"),
+            "{text}"
+        );
+        assert!(text.contains("try again"), "{text}");
+    }
+
+    /// A git repository with one committed manifest that names one test.
+    fn repo(name: &str) -> PathBuf {
+        let dir = scratch(name);
+        git(&dir, &["init", "-q"]);
+        std::fs::write(
+            dir.join("manifest.json"),
+            r#"{"manifest_version":"0.1","requirements":[{"id":"A-01","title":"Works","gate":"M7","checks":[{"kind":"cargo-test","package":"p","target":"t","test":"good"}]}]}"#,
+        )
+        .unwrap();
+        git(&dir, &["add", "manifest.json"]);
+        git(&dir, &["commit", "-q", "-m", "manifest"]);
+        dir
+    }
+
+    struct Passes;
+    impl verify::Runner for Passes {
+        fn cargo_test(&self, _: &str, _: &str, test: &str, _: Duration) -> Outcome {
+            outcome(
+                Some(0),
+                &format!(
+                    "test {test} ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n"
+                ),
+                "",
+            )
+        }
+    }
+
+    #[test]
+    fn only_an_unchanged_tracked_file_counts_as_committed() {
+        let dir = repo("committed");
+        let ctx = ctx_in(dir.clone(), Format::Json);
+        assert!(committed(&ctx, "manifest.json"));
+        std::fs::write(dir.join("new.json"), "{}").unwrap();
+        assert!(!committed(&ctx, "new.json"), "untracked");
+        std::fs::write(dir.join("manifest.json"), "{}").unwrap();
+        assert!(
+            !committed(&ctx, "manifest.json"),
+            "changed since the commit"
+        );
+    }
+
+    #[test]
+    fn verify_text_marks_a_dirty_tree_and_shows_general_problems() {
+        let dir = repo("verify-text");
+        let ctx = ctx_in(dir.clone(), Format::Text(ColorMode::Never));
+        let clean = verify(&ctx, "manifest.json", false, &Passes).stdout;
+        assert!(!clean.contains("uncommitted changes"), "{clean}");
+        let row = clean.lines().find(|l| l.contains("A-01")).unwrap();
+        assert!(!row.contains("pass"), "a pass row shows no word: {row}");
+        assert!(!clean.contains("verify.manifest-modified"), "{clean}");
+
+        std::fs::copy(dir.join("manifest.json"), dir.join("copy.json")).unwrap();
+        let dirty = verify(&ctx, "copy.json", false, &Passes).stdout;
+        assert!(dirty.contains("(uncommitted changes)"), "{dirty}");
+        assert!(
+            dirty.contains("verify.manifest-modified"),
+            "a problem with no requirement is listed: {dirty}"
+        );
+    }
+
+    #[test]
+    fn options_are_checked_and_skipped_with_their_values() {
+        let args = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let run_it = |a: &[&str]| run(&args(a), here, &Terminal::default());
+        let out = run_it(&["inspect", "--timeout-secs", "5", "--json"]);
+        assert_eq!(out.code, 3, "a positive limit is fine: {}", out.stdout);
+        assert_eq!(
+            run_it(&["inspect", "--timeout-secs", "0", "--json"]).code,
+            2
+        );
+        assert_eq!(run_it(&["inspect", "--color", "never", "--bogus"]).code, 2);
     }
 }

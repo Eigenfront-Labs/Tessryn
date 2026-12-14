@@ -59,9 +59,9 @@ fn drain(mut r: impl Read + Send + 'static) -> Arc<Mutex<Captured>> {
                 c.done = true;
                 break;
             }
-            let room = OUTPUT_CAP.saturating_sub(c.bytes.len());
-            c.bytes.extend_from_slice(&buf[..n.min(room)]);
-            c.truncated |= n > room;
+            let kept = n.min(OUTPUT_CAP.saturating_sub(c.bytes.len()));
+            c.bytes.extend_from_slice(&buf[..kept]);
+            c.truncated |= kept < n;
         }
     });
     shared
@@ -207,6 +207,22 @@ mod tests {
         let o = sh("head -c 6000000 /dev/zero | tr '\\0' x", 30_000);
         assert!(o.success() && o.truncated);
         assert_eq!(o.stdout.len(), OUTPUT_CAP);
+    }
+
+    #[test]
+    fn output_of_exactly_the_cap_is_complete() {
+        let o = sh(
+            &format!("head -c {OUTPUT_CAP} /dev/zero | tr '\\0' x"),
+            30_000,
+        );
+        assert!(o.success() && !o.truncated);
+        assert_eq!(o.stdout.len(), OUTPUT_CAP);
+    }
+
+    #[test]
+    fn output_that_arrives_just_after_exit_is_still_collected() {
+        let o = sh("echo a; (sleep 0.3; echo b) &", 10_000);
+        assert_eq!((o.stdout.as_str(), o.truncated), ("a\nb\n", false));
     }
 
     #[test]

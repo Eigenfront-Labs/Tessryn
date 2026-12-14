@@ -9,7 +9,9 @@ use tessryn_contracts::{InspectCapability, REDACTED, parse_inspector_page};
 use tessryn_core::layout::{Arrange, CrossAlign, LayoutSpec, Linear};
 use tessryn_core::semantics::{Role, Semantics};
 use tessryn_core::{Composer, FrameTime, Signal, Size};
-use tessryn_inspector::{DEFAULT_CAPABILITIES, Inspector, Selector, diff};
+use tessryn_inspector::{
+    DEFAULT_CAPABILITIES, InspectError, Inspector, Selector, SnapshotDiff, diff,
+};
 
 const SECRET: &str = "hunter2-correct-horse";
 const NOTE: &str = "private note about the dentist";
@@ -242,6 +244,21 @@ fn pages_come_from_one_frame_and_old_cursors_are_refused() {
             "{bad:?} gave {code}"
         );
     }
+    // Cursors at the very start or end of the current frame were never issued.
+    let (now, _) = i.snapshot(&ui, None).unwrap();
+    let epoch = now.epoch;
+    for edge in [0, now.total_nodes, now.total_nodes + 1] {
+        let made_up = format!("e{epoch}.o{edge}");
+        let code = i.snapshot(&ui, Some(&made_up)).unwrap_err().code;
+        assert_eq!(code, "inspect.bad-cursor", "{made_up}");
+    }
+    let last = format!("e{epoch}.o{}", now.total_nodes - 1);
+    assert_eq!(
+        i.snapshot(&ui, Some(&last)).unwrap().0.nodes.len(),
+        1,
+        "the last node is a valid page"
+    );
+
     let reply = i.snapshot_reply(&ui, Some("e1.o4"), "rev", "test");
     assert_eq!(reply.diagnostics[0].code.as_str(), "inspect.stale-cursor");
     assert!(
@@ -427,4 +444,27 @@ fn inspecting_never_changes_the_ui() {
     assert_eq!(wakes.get(), 0, "no frame was requested");
     let report = ui.frame(at(16));
     assert!(!report.did_work(), "the next frame has nothing to do");
+}
+
+#[test]
+fn a_diff_is_empty_only_when_all_three_lists_are() {
+    let one = |field: usize| {
+        let mut d = SnapshotDiff::default();
+        [&mut d.added, &mut d.removed, &mut d.changed][field].push("n1v0".into());
+        d
+    };
+    assert!(SnapshotDiff::default().is_empty());
+    for field in 0..3 {
+        assert!(!one(field).is_empty(), "list {field} alone");
+    }
+}
+
+#[test]
+fn errors_show_their_code_then_their_message() {
+    let (ui, _) = framed(1);
+    let err: InspectError = inspector(DEFAULT_CAPABILITIES, 4)
+        .snapshot(&ui, Some("garbage"))
+        .unwrap_err();
+    assert_eq!(err.to_string(), format!("{}: {}", err.code, err.message));
+    assert!(err.to_string().starts_with("inspect.bad-cursor: "));
 }

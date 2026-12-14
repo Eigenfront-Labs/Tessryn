@@ -778,9 +778,14 @@ fn run_compose(rt: &Runtime, tree: &mut Tree) {
         if dirty.is_empty() {
             return;
         }
-        for node in alive_sorted(tree, dirty) {
-            // A parent composed earlier in this loop may have recomposed or removed it.
-            if tree.nodes.contains(node) {
+        let order = alive_sorted(tree, dirty);
+        // Requeue them: composing a parent mounts its children inline, and
+        // `compose_node` takes each node it composes off the queue, so a child already
+        // composed by its parent isn't composed again below.
+        tree.dirty.borrow_mut().phases[Phase::Compose.index()].extend(order.iter().copied());
+        for node in order {
+            let queued = tree.dirty.borrow().phases[Phase::Compose.index()].contains(&node);
+            if queued && tree.nodes.contains(node) {
                 compose_node(rt, tree, node);
             }
         }

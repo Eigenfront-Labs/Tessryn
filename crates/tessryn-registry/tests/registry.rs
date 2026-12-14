@@ -190,3 +190,63 @@ fn the_sdk_registry_reply_is_a_valid_contract() {
     assert_eq!(parsed.target, "aarch64-linux-android");
     assert_eq!(parsed.data.components.len(), public_components().len());
 }
+
+#[test]
+fn the_catalogue_collects_every_crate_sorted_and_unique() {
+    let all = tessryn_registry::diagnostic_catalog();
+    let codes: Vec<_> = all.iter().map(|d| d.code).collect();
+    let mut sorted = codes.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(codes, sorted, "sorted, with no code twice");
+    let sources: [&[tessryn_types::DiagnosticDoc]; 8] = [
+        tessryn_core::DIAGNOSTICS,
+        tessryn_core::layout::DIAGNOSTICS,
+        tessryn_core::scene::DIAGNOSTICS,
+        tessryn_core::semantics::DIAGNOSTICS,
+        tessryn_contracts::DIAGNOSTICS,
+        tessryn_inspector::DIAGNOSTICS,
+        tessryn_reactivity::DIAGNOSTICS,
+        tessryn_test::DIAGNOSTICS,
+    ];
+    for list in sources {
+        assert!(!list.is_empty());
+        for d in list {
+            assert!(codes.contains(&d.code), "{} is missing", d.code);
+        }
+    }
+    assert_eq!(all.len(), sources.iter().map(|l| l.len()).sum::<usize>());
+}
+
+#[test]
+fn the_markdown_has_one_section_per_namespace_and_one_row_per_code() {
+    use tessryn_types::{DiagnosticDoc, DiagnosticLevel};
+    let docs = [
+        DiagnosticDoc {
+            code: "alpha.one",
+            level: DiagnosticLevel::Error,
+            summary: "First.",
+            fix: "Fix one.",
+        },
+        DiagnosticDoc {
+            code: "alpha.two",
+            level: DiagnosticLevel::Warning,
+            summary: "Second.",
+            fix: "Fix two.",
+        },
+        DiagnosticDoc {
+            code: "beta.three",
+            level: DiagnosticLevel::Error,
+            summary: "Third.",
+            fix: "Fix three.",
+        },
+    ];
+    let md = tessryn_registry::diagnostics_markdown(&docs);
+    assert!(md.starts_with("# Diagnostic codes\n"));
+    assert_eq!(md.matches("\n## `").count(), 2, "{md}");
+    assert!(md.contains("\n## `alpha`\n") && md.contains("\n## `beta`\n"));
+    assert!(md.contains("| `alpha.two` | warning | Second. | Fix two. |\n"));
+    let beta = md.find("## `beta`").unwrap();
+    assert!(md.find("`alpha.two`").unwrap() < beta && md.find("`beta.three`").unwrap() > beta);
+    assert_eq!(md.matches("| `").count(), 3);
+}
