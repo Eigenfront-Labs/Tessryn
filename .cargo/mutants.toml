@@ -1,0 +1,16 @@
+# cargo-mutants: changes the code on purpose (flips a condition, returns a default)
+# and checks that some test fails. A mutant that survives means no test noticed the
+# change. CI runs this weekly (.github/workflows/mutants.yml); run it locally with
+# `cargo mutants -p <crate>`.
+
+# The binary entry point only forwards to the library, which is tested directly.
+exclude_globs = ["crates/tessryn-cli/src/main.rs"]
+
+# Mutants no test can reasonably kill. Each needs a reason; don't add one to hide a
+# real gap.
+exclude_re = [
+    # Only differs once an arena holds u32::MAX slots (16 GiB of IDs).
+    'replace < with <= in Arena<T, I>::insert',
+    # Only differs for a determinant of exactly f32::EPSILON.
+    'replace < with <= in Transform::inverse',
+]

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use tessryn_cli::process::Outcome;
-use tessryn_cli::verify::{Check, Manifest, Runner, classify, reply, verify};
+use tessryn_cli::verify::{Check, Manifest, Runner, classify, reply, verify, verify_with_progress};
 use tessryn_contracts::{Provenance, Status, Verdict, parse_verification_report};
 
 /// Real libtest output for one test run with `--exact`.
@@ -363,4 +363,62 @@ fn the_committed_manifest_names_real_tests() {
         devices > 0,
         "device requirements stay in the manifest as blocked, not dropped"
     );
+}
+
+#[test]
+fn progress_is_reported_once_per_requirement_before_it_runs() {
+    let r = runner();
+    let m = manifest(MIXED);
+    let ids: Vec<String> = m.requirements.iter().map(|q| q.id.clone()).collect();
+    let mut seen = Vec::new();
+    let (results, _) = verify_with_progress(&m, &r, &log_dir(), &mut |i, total, id| {
+        // Called before the requirement runs, so its checks haven't been called yet.
+        seen.push((i, total, id.to_owned(), r.calls.borrow().len()));
+    });
+    let expected: Vec<_> = ids
+        .iter()
+        .enumerate()
+        .map(|(i, id)| (i, ids.len(), id.clone()))
+        .collect();
+    let got: Vec<_> = seen
+        .iter()
+        .map(|(i, t, id, _)| (*i, *t, id.clone()))
+        .collect();
+    assert_eq!(got, expected);
+    let calls_before: Vec<_> = seen.iter().map(|s| s.3).collect();
+    assert!(
+        calls_before.windows(2).all(|w| w[0] <= w[1]) && calls_before[0] == 0,
+        "{calls_before:?}"
+    );
+    assert_eq!(results.len(), ids.len());
+    let (plain, _) = verify(&m, &runner(), &log_dir());
+    assert_eq!(
+        plain
+            .iter()
+            .map(|r| (r.requirement_id.clone(), r.status))
+            .collect::<Vec<_>>(),
+        results
+            .iter()
+            .map(|r| (r.requirement_id.clone(), r.status))
+            .collect::<Vec<_>>(),
+        "watching progress doesn't change the verdicts"
+    );
+}
+
+#[test]
+fn the_workspace_is_the_nearest_folder_with_a_workspace_manifest() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let here = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    let found = tessryn_cli::find_workspace(&here)
+        .unwrap()
+        .canonicalize()
+        .unwrap();
+    assert_eq!(
+        found, root,
+        "a crate's own Cargo.toml has no [workspace], so it keeps looking up"
+    );
+    assert_eq!(tessryn_cli::find_workspace(std::path::Path::new("/")), None);
 }

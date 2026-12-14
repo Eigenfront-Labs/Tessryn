@@ -265,6 +265,39 @@ pub struct Ctx {
     pub target: String,
     /// How to print.
     pub format: Format,
+    /// Whether to write progress lines to stderr.
+    pub progress: bool,
+}
+
+/// What the CLI knows about where it is printing. `main` reads it from the real
+/// process; tests pass [`Terminal::default`], which is a pipe with no colour
+/// settings, so their results don't depend on the shell that runs them.
+#[derive(Clone, Debug, Default)]
+pub struct Terminal {
+    /// stdout is a terminal.
+    pub stdout_is_terminal: bool,
+    /// stderr is a terminal, so progress lines are shown.
+    pub stderr_is_terminal: bool,
+    /// The `NO_COLOR` variable.
+    pub no_color: Option<String>,
+    /// The `TERM` variable.
+    pub term: Option<String>,
+    /// The `COLORTERM` variable.
+    pub colorterm: Option<String>,
+}
+
+impl Terminal {
+    /// Reads the real process: its stdout and stderr, and the colour variables.
+    pub fn detect() -> Self {
+        let env = |k: &str| std::env::var(k).ok();
+        Self {
+            stdout_is_terminal: std::io::stdout().is_terminal(),
+            stderr_is_terminal: std::io::stderr().is_terminal(),
+            no_color: env("NO_COLOR"),
+            term: env("TERM"),
+            colorterm: env("COLORTERM"),
+        }
+    }
 }
 
 fn quick(program: &str, args: &[&str], dir: &Path) -> Option<String> {
@@ -298,6 +331,7 @@ impl Ctx {
             revision,
             target,
             format,
+            progress: false,
         }
     }
 
@@ -767,7 +801,7 @@ pub fn diagnostics(ctx: &Ctx, markdown: bool) -> Output {
 
 /// `tessryn check`: `cargo check` on the workspace, with compiler messages as diagnostics.
 pub fn check(ctx: &Ctx, timeout: Duration) -> Output {
-    if ctx.format != Format::Json {
+    if ctx.progress {
         eprintln!("  checking the workspace…");
     }
     let o = process::run(
@@ -854,7 +888,7 @@ pub fn parse_test_output(stdout: &str) -> (usize, usize, usize, Vec<String>) {
 
 /// `tessryn test`: every workspace test, with totals and the failing test names.
 pub fn test(ctx: &Ctx, timeout: Duration) -> Output {
-    if ctx.format != Format::Json {
+    if ctx.progress {
         eprintln!("  running every workspace test…");
     }
     let o = process::run(
@@ -1032,7 +1066,7 @@ pub fn verify(
             .unwrap_or_else(|| "unknown".into()),
     };
     let log_dir = ctx.workspace.join("target/tessryn-verify");
-    let live = ctx.format != Format::Json && std::io::stderr().is_terminal();
+    let live = ctx.progress;
     let (results, diagnostics) =
         verify::verify_with_progress(&manifest, runner, &log_dir, &mut |i, total, id| {
             if live {
@@ -1207,8 +1241,8 @@ fn help(mode: ColorMode) -> String {
 }
 
 /// Runs a command from its arguments (without the program name). Colour follows
-/// `--color`, then whether stdout is a terminal and `NO_COLOR`.
-pub fn run(args: &[String], cwd: &Path) -> Output {
+/// `--color`, then whether stdout is a terminal and `NO_COLOR`, as `terminal` says.
+pub fn run(args: &[String], cwd: &Path, terminal: &Terminal) -> Output {
     let flag = |name: &str| {
         args.iter()
             .position(|a| a == name)
@@ -1217,13 +1251,12 @@ pub fn run(args: &[String], cwd: &Path) -> Output {
     };
     let has = |name: &str| args.iter().any(|a| a == name);
     let json_mode = has("--json");
-    let env = |k: &str| std::env::var(k).ok();
     let color = color_mode(
         flag("--color").as_deref(),
-        std::io::stdout().is_terminal(),
-        env("NO_COLOR").as_deref(),
-        env("TERM").as_deref(),
-        env("COLORTERM").as_deref(),
+        terminal.stdout_is_terminal,
+        terminal.no_color.as_deref(),
+        terminal.term.as_deref(),
+        terminal.colorterm.as_deref(),
     );
     let format = match (&color, json_mode) {
         (_, true) => Format::Json,
@@ -1313,7 +1346,8 @@ pub fn run(args: &[String], cwd: &Path) -> Output {
             )
         });
     };
-    let ctx = Ctx::new(workspace.clone(), format);
+    let mut ctx = Ctx::new(workspace.clone(), format);
+    ctx.progress = format != Format::Json && terminal.stderr_is_terminal;
     match command {
         "doctor" => doctor(&ctx),
         "components" => components(&ctx),

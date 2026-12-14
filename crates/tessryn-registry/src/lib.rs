@@ -126,6 +126,7 @@ pub fn diagnostic_catalog() -> Vec<DiagnosticDoc> {
         tessryn_core::semantics::DIAGNOSTICS,
         tessryn_contracts::DIAGNOSTICS,
         tessryn_inspector::DIAGNOSTICS,
+        tessryn_reactivity::DIAGNOSTICS,
         tessryn_test::DIAGNOSTICS,
     ]
     .concat();

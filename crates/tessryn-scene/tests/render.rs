@@ -612,3 +612,129 @@ fn rendering_at_a_device_scale() {
         Err(RenderError::TargetSize { .. })
     ));
 }
+
+#[test]
+fn premultiplied_clamps_channels_and_zeroes_non_finite_ones() {
+    assert_eq!(
+        Color::rgba(1.0, 0.5, 0.0, 0.5).premultiplied(),
+        [0.5, 0.25, 0.0, 0.5]
+    );
+    assert_eq!(
+        Color::rgba(2.0, -1.0, 0.5, 1.0).premultiplied(),
+        [1.0, 0.0, 0.5, 1.0]
+    );
+    assert_eq!(
+        Color::rgba(f32::NAN, 1.0, f32::INFINITY, 1.0).premultiplied(),
+        [0.0, 1.0, 0.0, 1.0]
+    );
+    assert_eq!(
+        Color::rgba(1.0, 1.0, 1.0, f32::NAN).premultiplied(),
+        [0.0; 4],
+        "no alpha, no colour"
+    );
+    assert_eq!(Color::rgba(1.0, 1.0, 1.0, 3.0).premultiplied(), [1.0; 4]);
+}
+
+#[test]
+fn gradient_colours_follow_the_stops_and_clamp_past_the_ends() {
+    let g = Fill::Linear {
+        start: Point::new(0.0, 0.0),
+        end: Point::new(10.0, 0.0),
+        stops: vec![(0.0, RED), (0.5, BLUE), (1.0, Color::TRANSPARENT)],
+    };
+    assert_eq!(g.color_at(Point::new(-5.0, 3.0)), RED, "before the start");
+    assert_eq!(
+        g.color_at(Point::new(0.0, 99.0)),
+        RED,
+        "only the axis direction counts"
+    );
+    assert_eq!(g.color_at(Point::new(5.0, 0.0)), BLUE);
+    let quarter = g.color_at(Point::new(2.5, 0.0)).premultiplied();
+    assert!(
+        (quarter[0] - 0.5).abs() < EPS && (quarter[2] - 0.5).abs() < EPS,
+        "{quarter:?}"
+    );
+    assert_eq!(
+        g.color_at(Point::new(50.0, 0.0)),
+        Color::TRANSPARENT,
+        "past the end"
+    );
+
+    let no_stops = Fill::Linear {
+        start: Point::ZERO,
+        end: Point::new(1.0, 0.0),
+        stops: vec![],
+    };
+    assert_eq!(no_stops.color_at(Point::ZERO), Color::TRANSPARENT);
+    let zero_length = Fill::Linear {
+        start: Point::new(3.0, 3.0),
+        end: Point::new(3.0, 3.0),
+        stops: vec![(0.0, BLUE), (1.0, RED)],
+    };
+    assert_eq!(
+        zero_length.color_at(Point::new(9.0, 9.0)),
+        BLUE,
+        "a point gradient is its first stop"
+    );
+    assert_eq!(Fill::Solid(RED).color_at(Point::new(123.0, -4.0)), RED);
+}
+
+#[test]
+fn image_sizes_and_the_store_budget_count_bytes() {
+    let img = quad_image();
+    assert_eq!((img.width(), img.height(), img.byte_len()), (2, 2, 16));
+    let mut images = store();
+    assert_eq!(images.bytes(), 0);
+    let id = images.insert(img).unwrap();
+    assert_eq!(images.bytes(), 16);
+    images.remove(id);
+    assert_eq!(images.bytes(), 0, "removing gives the budget back");
+}
+
+#[test]
+fn target_size_rounds_up_to_whole_pixels_at_the_scale() {
+    let s = Scene::builder(Size::new(10.5, 3.0)).finish().unwrap();
+    assert_eq!(ReferenceRenderer::new(1.0).target_size(&s), (11, 3));
+    assert_eq!(ReferenceRenderer::new(2.0).target_size(&s), (21, 6));
+    for bad in [0.0, -2.0, f32::NAN, f32::INFINITY] {
+        assert_eq!(
+            ReferenceRenderer::new(bad).target_size(&s),
+            (11, 3),
+            "scale {bad} falls back to 1"
+        );
+    }
+}
+
+#[test]
+fn stale_image_names_the_first_removed_image_only() {
+    let mut images = store();
+    let (a, b) = (
+        images.insert(quad_image()).unwrap(),
+        images.insert(quad_image()).unwrap(),
+    );
+    let ids = nodes(2);
+    let full = Rect::new(0.0, 0.0, 4.0, 4.0);
+    let s = scene(
+        4.0,
+        &ids,
+        &[
+            (Transform::IDENTITY, None, Drawing::new().image(full, a)),
+            (Transform::IDENTITY, None, Drawing::new().image(full, b)),
+        ],
+    );
+    assert_eq!(s.stale_image(&images), None);
+    images.remove(b);
+    assert_eq!(s.stale_image(&images), Some(b));
+    images.remove(a);
+    assert_eq!(
+        s.stale_image(&images),
+        Some(a),
+        "the first one in drawing order"
+    );
+    let plain = Scene::builder(Size::new(1.0, 1.0)).finish().unwrap();
+    assert_eq!(
+        plain.stale_image(&ImageStore::new(0)),
+        None,
+        "no images, nothing stale"
+    );
+}

@@ -151,6 +151,7 @@ dependencies = [
  "tessryn-contracts",
  "tessryn-core",
  "tessryn-inspector",
+ "tessryn-reactivity",
  "tessryn-test",
  "tessryn-types",
 ]

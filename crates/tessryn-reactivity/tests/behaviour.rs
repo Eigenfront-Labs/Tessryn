@@ -603,3 +603,115 @@ fn tracked_work_cannot_write_and_a_disposed_watcher_is_silent() {
     );
     assert_eq!(rt.observer_count(a), Ok(0));
 }
+
+#[test]
+fn reads_inside_untrack_are_not_dependencies() {
+    let rt = Runtime::new();
+    let root = rt.root_scope();
+    let (tracked, hidden) = (rt.signal(root, 1).unwrap(), rt.signal(root, 10).unwrap());
+    let seen = log();
+    let s = seen.clone();
+    rt.effect(root, move |rt, _| {
+        let sum = rt.get(tracked) + rt.untrack(|rt| rt.get(hidden));
+        s.borrow_mut().push(sum.to_string());
+    })
+    .unwrap();
+    assert_eq!(take(&seen), ["11"]);
+    rt.set(hidden, 20).unwrap();
+    assert!(
+        take(&seen).is_empty(),
+        "an untracked read doesn't rerun the effect"
+    );
+    rt.set(tracked, 2).unwrap();
+    assert_eq!(
+        take(&seen),
+        ["22"],
+        "a tracked change reruns it and sees the new hidden value"
+    );
+    assert_eq!(rt.untrack(|_| 7), 7, "untrack returns the closure's value");
+}
+
+#[test]
+fn try_with_reads_by_reference_and_tracks_like_get() {
+    let rt = Runtime::new();
+    let root = rt.root_scope();
+    let words = rt
+        .signal(root, vec!["a".to_owned(), "b".to_owned()])
+        .unwrap();
+    assert_eq!(rt.try_with(words, |w| w.len()), Ok(2));
+    let lengths = log();
+    let l = lengths.clone();
+    rt.effect(root, move |rt, _| {
+        let n = rt.try_with(words, |w| w.join("").len()).unwrap();
+        l.borrow_mut().push(n.to_string());
+    })
+    .unwrap();
+    rt.update(words, |w| w.push("cd".into())).unwrap();
+    assert_eq!(
+        take(&lengths),
+        ["2", "4"],
+        "the effect depends on what try_with read"
+    );
+
+    let gone = rt.child_scope(root).unwrap();
+    let stale = rt.signal(gone, 1).unwrap();
+    rt.dispose_scope(gone).unwrap();
+    assert!(
+        rt.try_with(stale, |v| *v).is_err(),
+        "a disposed signal is an error, not a panic"
+    );
+}
+
+#[test]
+fn set_forced_notifies_even_when_the_value_is_equal() {
+    #[derive(Clone)]
+    struct NoEq(u32);
+    let rt = Runtime::new();
+    let root = rt.root_scope();
+    let s = rt.signal(root, NoEq(1)).unwrap();
+    let runs = Rc::new(RefCell::new(0));
+    let r = runs.clone();
+    rt.effect(root, move |rt, _| {
+        rt.get(s);
+        *r.borrow_mut() += 1;
+    })
+    .unwrap();
+    rt.set_forced(s, NoEq(1)).unwrap();
+    rt.set_forced(s, NoEq(1)).unwrap();
+    assert_eq!(*runs.borrow(), 3, "first run plus one per forced write");
+    assert_eq!(rt.get(s).0, 1);
+
+    let gone = rt.child_scope(root).unwrap();
+    let stale = rt.signal(gone, NoEq(0)).unwrap();
+    rt.dispose_scope(gone).unwrap();
+    assert!(rt.set_forced(stale, NoEq(2)).is_err());
+}
+
+#[test]
+fn every_error_has_a_documented_code_and_a_message_that_explains_it() {
+    let all = [
+        (ReactiveError::StaleHandle { kind: "signal" }, "signal"),
+        (ReactiveError::Cycle, "its own value"),
+        (ReactiveError::WriteDuringDerivation, "pure"),
+        (ReactiveError::EffectLoop { passes: 7 }, "7 passes"),
+    ];
+    let documented: Vec<_> = tessryn_reactivity::DIAGNOSTICS
+        .iter()
+        .map(|d| d.code)
+        .collect();
+    let mut codes = Vec::new();
+    for (err, detail) in &all {
+        let code = err.code();
+        assert!(documented.contains(&code), "{code} isn't in DIAGNOSTICS");
+        assert!(
+            err.to_string().contains(detail),
+            "{err}: should mention {detail:?}"
+        );
+        let as_error: &dyn std::error::Error = err;
+        assert_eq!(as_error.to_string(), err.to_string());
+        codes.push(code);
+    }
+    codes.sort_unstable();
+    codes.dedup();
+    assert_eq!(codes.len(), all.len(), "two errors share a code");
+}

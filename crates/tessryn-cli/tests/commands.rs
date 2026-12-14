@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use serde_json::Value;
-use tessryn_cli::{Output, parse_test_output, run};
+use tessryn_cli::{Output, Terminal, parse_test_output, run};
 use tessryn_contracts::{Status, parse_envelope, parse_registry, parse_verification_report};
 
 fn root() -> PathBuf {
@@ -13,7 +13,8 @@ fn root() -> PathBuf {
 
 fn raw(args: &[&str]) -> Output {
     let args: Vec<String> = args.iter().map(|s| (*s).to_owned()).collect();
-    run(&args, &root().join("crates"))
+    // A pipe with no colour settings, whatever shell runs the tests.
+    run(&args, &root().join("crates"), &Terminal::default())
 }
 
 /// Runs with `--json`.
@@ -193,8 +194,30 @@ fn text_output_is_readable_and_matches_the_json_reply() {
     };
     assert!(last.trim_start().starts_with(expected), "{last}");
 
-    // Colour only when asked or on a terminal; tests capture stdout, so auto is plain.
+    // Colour only when asked or on a terminal. Auto mode decides from the
+    // terminal it's given, never from the shell running the tests.
     assert!(!raw(&["inspect"]).stdout.contains('\x1b'));
+    let args = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    let tty = Terminal {
+        stdout_is_terminal: true,
+        term: Some("xterm-256color".into()),
+        ..Terminal::default()
+    };
+    let crates = root().join("crates");
+    assert!(
+        run(&args(&["inspect"]), &crates, &tty)
+            .stdout
+            .contains("\x1b[")
+    );
+    let no_color = Terminal {
+        no_color: Some("1".into()),
+        ..tty.clone()
+    };
+    assert!(
+        !run(&args(&["inspect"]), &crates, &no_color)
+            .stdout
+            .contains('\x1b')
+    );
     let coloured = raw(&["inspect", "--color", "always"]);
     assert!(coloured.stdout.contains("\x1b[") && coloured.stdout.contains("\x1b[0m"));
     assert_eq!(coloured.code, 3);

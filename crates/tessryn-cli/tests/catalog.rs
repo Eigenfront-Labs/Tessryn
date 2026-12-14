@@ -102,6 +102,7 @@ const NAMESPACES: &[&str] = &[
     "inspect",
     "layout",
     "phase",
+    "reactive",
     "registry",
     "render",
     "report",
@@ -172,4 +173,42 @@ fn the_scanner_finds_codes_in_display_text_and_skips_comments() {
         .map(str::to_owned)
         .collect();
     assert_eq!(codes, ["render.stale-resource"]);
+}
+
+/// Field paths and other dotted names that look like codes but aren't.
+const NOT_CODES: &[&str] = &["evidence.kind"];
+
+/// The scanner only finds codes in the namespaces above, so a new namespace would be
+/// invisible to it. Any literal shaped like a code must use a known namespace or be
+/// listed as not a code.
+#[test]
+fn every_code_shaped_literal_uses_a_known_namespace() {
+    let mut files = Vec::new();
+    for entry in fs::read_dir(workspace().join("crates")).unwrap().flatten() {
+        rust_files(&entry.path().join("src"), &mut files);
+    }
+    let mut unknown = Vec::new();
+    for file in &files {
+        for lit in literals(&fs::read_to_string(file).unwrap()) {
+            let head = lit.split(':').next().unwrap_or_default();
+            let is_file = [".toml", ".json", ".md", ".rs", ".lock"]
+                .iter()
+                .any(|ext| head.ends_with(ext));
+            let shaped = head.contains('.')
+                && head.starts_with(|c: char| c.is_ascii_lowercase())
+                && head
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-')
+                && !is_file
+                && DiagnosticCode::new(head).is_ok();
+            let ns = head.split('.').next().unwrap_or_default();
+            if shaped && !NAMESPACES.contains(&ns) && !NOT_CODES.contains(&head) {
+                unknown.push(format!("{head} in {}", file.display()));
+            }
+        }
+    }
+    assert!(
+        unknown.is_empty(),
+        "add the namespace to NAMESPACES (and document its codes), or list the literal in NOT_CODES: {unknown:?}"
+    );
 }

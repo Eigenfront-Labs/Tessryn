@@ -39,4 +39,34 @@ mod error;
 mod runtime;
 
 pub use error::ReactiveError;
+
+use tessryn_types::DiagnosticLevel::Error;
+
+/// The diagnostic codes [`ReactiveError::code`] returns, documented for `docs/diagnostics.md`.
+pub const DIAGNOSTICS: &[tessryn_types::DiagnosticDoc] = &[
+    tessryn_types::DiagnosticDoc {
+        code: "reactive.stale-handle",
+        level: Error,
+        summary: "A signal, memo or effect handle was used after its scope was disposed.",
+        fix: "Keep handles only as long as the scope that created them, or create them in a longer-lived scope.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "reactive.cycle",
+        level: Error,
+        summary: "A memo reads its own value, directly or through other memos.",
+        fix: "Break the loop: compute the value from signals the memo doesn't derive.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "reactive.write-in-derived",
+        level: Error,
+        summary: "A signal was written while a memo was computing; memos must be pure.",
+        fix: "Move the write into an effect or an event handler.",
+    },
+    tessryn_types::DiagnosticDoc {
+        code: "reactive.effect-loop",
+        level: Error,
+        summary: "Effects kept triggering each other, so the runtime stopped them.",
+        fix: "Make each effect's write stop changing the value it reads, or merge the effects.",
+    },
+];
 pub use runtime::{Effect, Handle, Memo, Readable, Runtime, ScopeId, Signal, Stats, Watcher};

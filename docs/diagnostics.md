@@ -95,6 +95,15 @@ Tools match on the code, which never changes meaning once released. Messages may
 |---|---|---|---|
 | `phase.write-during-phase` | error | Composition, layout or paint tried to write state; the write was refused. | Write state from event handlers, effects or messages, never while describing the UI. |
 
+## `reactive`
+
+| Code | Level | What happened | How to fix it |
+|---|---|---|---|
+| `reactive.cycle` | error | A memo reads its own value, directly or through other memos. | Break the loop: compute the value from signals the memo doesn't derive. |
+| `reactive.effect-loop` | error | Effects kept triggering each other, so the runtime stopped them. | Make each effect's write stop changing the value it reads, or merge the effects. |
+| `reactive.stale-handle` | error | A signal, memo or effect handle was used after its scope was disposed. | Keep handles only as long as the scope that created them, or create them in a longer-lived scope. |
+| `reactive.write-in-derived` | error | A signal was written while a memo was computing; memos must be pure. | Move the write into an effect or an event handler. |
+
 ## `registry`
 
 | Code | Level | What happened | How to fix it |
