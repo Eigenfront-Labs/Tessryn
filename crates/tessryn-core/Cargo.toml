@@ -1,0 +1,9 @@
+[package]
+name = "tessryn-core"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Platform-independent core of the Tessryn application framework"
+
+[lints]
+workspace = true

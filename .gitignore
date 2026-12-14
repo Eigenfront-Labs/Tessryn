@@ -1,0 +1,51 @@
+# Private working documents. Published contributor documentation lives in docs/.
+/doc/
+TESSRYN_PRD.md
+ENGINEERING_CONSTITUTION.md
+
+# Cargo and compiler output. Keep Cargo.lock and shared .cargo/config.toml.
+target/
+**/*.rs.bk
+*.profraw
+*.profdata
+/coverage/
+.cargo/credentials
+.cargo/credentials.toml
+
+# Local configuration and mobile signing material
+.env
+.env.*
+!.env.example
+!.env.sample
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.key
+key.properties
+
+# Android and Apple build output and per-user state
+.gradle/
+.cxx/
+.externalNativeBuild/
+local.properties
+/platforms/android/**/build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.apk
+*.aab
+*.ipa
+*.xcarchive/
+*.dSYM/
+
+# Editor and operating system state
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+*~
