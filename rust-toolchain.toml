@@ -1,5 +1,5 @@
 # See docs/adr/0001-toolchain-and-edition.md. CI pins the same version.
 [toolchain]
-channel = "1.92.0"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]
 profile = "minimal"

@@ -66,7 +66,7 @@ pub struct Provenance {
     pub source_revision: String,
     /// Whether the working tree had uncommitted changes.
     pub source_dirty: bool,
-    /// The compiler that built the checks, such as `rustc 1.92.0`.
+    /// The compiler that built the checks, such as `rustc 1.100.1`.
     pub toolchain: String,
 }
 

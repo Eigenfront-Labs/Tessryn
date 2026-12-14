@@ -33,7 +33,7 @@ CI runs the same check on every pull request. If a framework change truly does n
 
 ## Code
 
-- Rust 1.92.0, edition 2024. `unsafe` is forbidden in the workspace unless an accepted decision record allows it for a named module.
+- Rust 1.100.1, edition 2024. `unsafe` is forbidden in the workspace unless an accepted decision record allows it for a named module.
 - Run the local checks in `CONTRIBUTING.md` before opening a pull request.
 - Keep OS SDKs, GPU handles and developer tools out of `tessryn-core`.
 

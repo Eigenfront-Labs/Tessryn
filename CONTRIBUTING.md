@@ -6,13 +6,13 @@ Keep pull requests focused. Explain the behavior change, include regression cove
 
 ## Local checks
 
-Run these from the repository root using Rust 1.92.0, the version used in CI.
+Run these from the repository root using Rust 1.100.1, the version used in CI.
 
 ```sh
-cargo +1.92.0 fmt --all -- --check
-cargo +1.92.0 clippy --workspace --all-targets --locked -- -D warnings
-cargo +1.92.0 test --workspace --locked
-RUSTDOCFLAGS="-D warnings" cargo +1.92.0 doc --workspace --no-deps --locked
+cargo +1.100.1 fmt --all -- --check
+cargo +1.100.1 clippy --workspace --all-targets --locked -- -D warnings
+cargo +1.100.1 test --workspace --locked
+RUSTDOCFLAGS="-D warnings" cargo +1.100.1 doc --workspace --no-deps --locked
 ```
 
 The repository tools are tested with Node 20 or newer. The layer check fails when a crate breaks the dependency rules in `tools/layers.json` (see `docs/architecture.md`).

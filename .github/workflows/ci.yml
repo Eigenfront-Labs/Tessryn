@@ -9,10 +9,10 @@ jobs:
   workspace:
     runs-on: ubuntu-latest
     env:
-      RUSTUP_TOOLCHAIN: 1.92.0
+      RUSTUP_TOOLCHAIN: 1.100.1
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.92.0 --profile minimal --component rustfmt --component clippy
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
@@ -43,10 +43,10 @@ jobs:
     # coverage grows; never lower it to get a pull request through.
     runs-on: ubuntu-latest
     env:
-      RUSTUP_TOOLCHAIN: 1.92.0
+      RUSTUP_TOOLCHAIN: 1.100.1
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.92.0 --profile minimal --component llvm-tools-preview
+      - run: rustup toolchain install 1.100.1 --profile minimal --component llvm-tools-preview
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov
@@ -77,13 +77,13 @@ jobs:
   tools:
     runs-on: ubuntu-latest
     env:
-      RUSTUP_TOOLCHAIN: 1.92.0
+      RUSTUP_TOOLCHAIN: 1.100.1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: rustup toolchain install 1.92.0 --profile minimal
+      - run: rustup toolchain install 1.100.1 --profile minimal
       - name: Tool tests
         run: node --test tools/*.test.mjs
       - name: Crate dependency rules

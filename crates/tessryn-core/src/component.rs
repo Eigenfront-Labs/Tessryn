@@ -60,6 +60,29 @@ pub trait Prop {
     fn describe(&self) -> PropValue;
 }
 
+/// Converts a value into a prop's type, for the constructors, setters and defaults the
+/// [`component!`](crate::component!) macro generates.
+///
+/// A value converts to its own type, and text converts to `String`. Unlike
+/// [`Into`], there is only one way to reach each prop type, so a bare literal such as
+/// `44.0` or `3` takes the prop's type instead of the compiler guessing one.
+pub trait IntoProp<T> {
+    /// The value as the prop's type.
+    fn into_prop(self) -> T;
+}
+
+impl<T: Prop> IntoProp<T> for T {
+    fn into_prop(self) -> T {
+        self
+    }
+}
+
+impl IntoProp<String> for &str {
+    fn into_prop(self) -> String {
+        self.to_owned()
+    }
+}
+
 impl Prop for String {
     const KIND: PropKind = PropKind::Text;
     fn describe(&self) -> PropValue {
@@ -287,18 +310,18 @@ macro_rules! component {
         impl $Name {
             /// Creates it with its required props; every optional prop takes its default.
             #[allow(clippy::new_without_default)]
-            pub fn new($($req: impl ::core::convert::Into<$rty>),*) -> Self {
+            pub fn new($($req: impl $crate::component::IntoProp<$rty>),*) -> Self {
                 Self {
-                    $( $req: $req.into(), )*
-                    $( $opt: <$oty as ::core::convert::From<_>>::from($odef), )*
+                    $( $req: $crate::component::IntoProp::<$rty>::into_prop($req), )*
+                    $( $opt: $crate::component::IntoProp::<$oty>::into_prop($odef), )*
                     $( $event: ::core::option::Option::None, )*
                 }
             }
 
             $(
                 $(#[doc = $odoc])*
-                pub fn $opt(mut self, value: impl ::core::convert::Into<$oty>) -> Self {
-                    self.$opt = value.into();
+                pub fn $opt(mut self, value: impl $crate::component::IntoProp<$oty>) -> Self {
+                    self.$opt = $crate::component::IntoProp::<$oty>::into_prop(value);
                     self
                 }
             )*
@@ -335,7 +358,7 @@ macro_rules! component {
                             name: ::core::stringify!($opt),
                             kind: <$oty as $crate::component::Prop>::KIND,
                             required: false,
-                            default: ::core::option::Option::Some(<$oty as ::core::convert::From<_>>::from($odef).describe()),
+                            default: ::core::option::Option::Some($crate::component::IntoProp::<$oty>::into_prop($odef).describe()),
                             summary: $crate::component::doc_text(&[$($odoc),*]),
                         }, )*
                     ],

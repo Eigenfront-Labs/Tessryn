@@ -12,11 +12,11 @@ This repository contains the initial Cargo workspace. The core crate establishes
 
 ## Getting started
 
-Install Rust 1.92.0 with Rustfmt and Clippy, then check the workspace from the repository root.
+Install Rust 1.100.1 with Rustfmt and Clippy, then check the workspace from the repository root.
 
 ```sh
-rustup toolchain install 1.92.0 --profile minimal --component rustfmt --component clippy
-cargo +1.92.0 test --workspace --locked
+rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+cargo +1.100.1 test --workspace --locked
 ```
 
 See the [architecture guide](docs/architecture.md) for dependency boundaries and the [contribution guide](CONTRIBUTING.md) for local checks.

@@ -18,11 +18,16 @@ Contributors, coding agents and CI need to build with the same compiler, or form
 
 ## Decision
 
-Pin Rust **1.92.0** with rustfmt and clippy in `rust-toolchain.toml` and CI, using the 2024 edition across the workspace. Moving the pin is a normal pull request that runs all checks. A published MSRV (`rust-version`) is decided after the B02 spike, when the renderer and platform dependencies are known.
+Pin Rust **1.100.1** with rustfmt and clippy in `rust-toolchain.toml` and CI, using the 2024 edition across the workspace. Moving the pin is a normal pull request that runs all checks. A published MSRV (`rust-version`) is decided after the B02 spike, when the renderer and platform dependencies are known.
 
 ## Evidence
 
-CI already runs on 1.92.0. No MSRV testing exists yet.
+The pin started at 1.92.0 and moved to 1.100.1 on 2026-12-15, the latest stable release then. The move found two things the old compiler accepted silently:
+
+- The `component!` macro converted defaults and setter values with `From`/`Into`, so a bare literal such as `min_size: f32 = 44.0` relied on the compiler's fallback from `f64` to `f32`, which 1.100 warns will change (`float_literal_f32_fallback`). The macro now uses its own `IntoProp` conversion, which has one way to reach each prop type.
+- Clippy's `chunks_exact_to_as_chunks` lint in the CLI's SHA-256 code.
+
+All checks pass on 1.100.1: fmt, clippy with warnings as errors, 211 tests, docs, coverage and the acceptance verifier. Newer tools also work again: the current cargo-deny needs Rust 1.95. No MSRV testing exists yet.
 
 ## Consequences
 
