@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.1",
+  "request_id": "r1",
+  "status": "ok",
+  "sdk_revision": "3383768",
+  "target": "aarch64-linux-android",
+  "capabilities": ["registry", "headless-test"],
+  "data": { "components": [] },
+  "diagnostics": [
+    {
+      "code": "layout.unbounded-child",
+      "severity": "warning",
+      "message": "Row child has no width bound",
+      "source": { "file": "examples/tasks/src/main.rs", "line": 42, "column": 9 },
+      "component_id": "tessryn.widgets.Row",
+      "phase": "layout",
+      "hint": "Give the child a weight or a fixed width",
+      "details": { "max_width": "unbounded" }
+    }
+  ],
+  "next_cursor": null
+}

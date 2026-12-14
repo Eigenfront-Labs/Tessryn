@@ -1,0 +1,259 @@
+{
+  "manifest_version": "0.1",
+  "requirements": [
+    {
+      "id": "M1-ANDROID-01",
+      "title": "The task app builds and runs on a physical Android phone.",
+      "gate": "M1",
+      "checks": [
+        {
+          "kind": "device",
+          "platform": "android",
+          "description": "build, install and launch the reference task app"
+        }
+      ],
+      "limitations": []
+    },
+    {
+      "id": "M1-IOS-01",
+      "title": "The task app builds and runs on a physical iPhone.",
+      "gate": "M1",
+      "checks": [
+        {
+          "kind": "device",
+          "platform": "ios",
+          "description": "build, install and launch the reference task app"
+        }
+      ],
+      "limitations": []
+    },
+    {
+      "id": "M2-PAINT-ONLY-01",
+      "title": "A paint-only change skips composition and layout.",
+      "gate": "M2",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-core",
+          "target": "frames",
+          "test": "a_paint_only_change_skips_composition_and_layout"
+        }
+      ],
+      "limitations": [
+        "Measured by work counters on a virtual clock, not device frame timing."
+      ]
+    },
+    {
+      "id": "M2-IDLE-01",
+      "title": "A static screen requests no frames.",
+      "gate": "M2",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-core",
+          "target": "frames",
+          "test": "a_static_screen_requests_no_frames_for_sixty_seconds"
+        }
+      ],
+      "limitations": [
+        "Virtual clock only; no device power or frame trace."
+      ]
+    },
+    {
+      "id": "M2-EFFECTS-01",
+      "title": "Effects start after commit and are cancelled on unmount.",
+      "gate": "M2",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-core",
+          "target": "frames",
+          "test": "effects_start_after_commit_and_are_cancelled_on_unmount"
+        }
+      ],
+      "limitations": []
+    },
+    {
+      "id": "M2-ONE-PATH-INPUT-01",
+      "title": "Taps and accessibility actions go through one dispatcher as one transaction.",
+      "gate": "M2",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-core",
+          "target": "input",
+          "test": "a_tap_reaches_the_control_under_it_as_one_transaction"
+        },
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-core",
+          "target": "input",
+          "test": "disabled_unhandled_and_removed_targets_run_nothing"
+        }
+      ],
+      "limitations": [
+        "Headless input only; no native touch or screen-reader events."
+      ]
+    },
+    {
+      "id": "M3-VIRTUAL-01",
+      "title": "A 100,000-row list mounts only the rows in view.",
+      "gate": "M3",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-core",
+          "target": "layout_semantics",
+          "test": "a_hundred_thousand_row_list_mounts_only_what_is_in_view"
+        }
+      ],
+      "limitations": [
+        "Fixed-height rows only."
+      ]
+    },
+    {
+      "id": "M4-REFERENCE-01",
+      "title": "Redrawing only damaged areas matches a full redraw on the reference renderer.",
+      "gate": "M4",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-scene",
+          "target": "render",
+          "test": "redrawing_only_damage_matches_a_full_redraw"
+        }
+      ],
+      "limitations": [
+        "CPU reference renderer; says nothing about GPU output."
+      ]
+    },
+    {
+      "id": "M4-DEVICE-01",
+      "title": "Reference scenes render on physical phones within documented tolerances.",
+      "gate": "M4",
+      "checks": [
+        {
+          "kind": "device",
+          "platform": "android",
+          "description": "render the reference scenes and compare with the CPU snapshots"
+        },
+        {
+          "kind": "device",
+          "platform": "ios",
+          "description": "render the reference scenes and compare with the CPU snapshots"
+        }
+      ],
+      "limitations": []
+    },
+    {
+      "id": "M6-REGISTRY-01",
+      "title": "The registry is generated from compiled declarations and matches its golden file.",
+      "gate": "M6",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-registry",
+          "target": "registry",
+          "test": "the_registry_matches_the_compiled_fixtures"
+        }
+      ],
+      "limitations": [
+        "Fixture components only; the MVP widgets don't exist yet (B10)."
+      ]
+    },
+    {
+      "id": "M6-DIAGNOSTICS-01",
+      "title": "Every diagnostic code used in source is documented, and the generated doc is current.",
+      "gate": "M6",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-cli",
+          "target": "catalog",
+          "test": "every_code_in_the_source_is_documented_and_used"
+        },
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-cli",
+          "target": "catalog",
+          "test": "docs_diagnostics_md_is_up_to_date"
+        }
+      ],
+      "limitations": []
+    },
+    {
+      "id": "M7-REDACT-01",
+      "title": "Inspector snapshots hide values without permission and always redact sensitive nodes.",
+      "gate": "M7",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-inspector",
+          "target": "inspect",
+          "test": "values_keys_and_sensitive_nodes_are_redacted"
+        },
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-inspector",
+          "target": "inspect",
+          "test": "a_label_selector_cannot_guess_a_sensitive_label"
+        }
+      ],
+      "limitations": [
+        "No live transport yet; tested in process."
+      ]
+    },
+    {
+      "id": "M7-STALE-01",
+      "title": "Stale cursors and removed node IDs are refused.",
+      "gate": "M7",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-inspector",
+          "target": "inspect",
+          "test": "pages_come_from_one_frame_and_old_cursors_are_refused"
+        },
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-inspector",
+          "target": "inspect",
+          "test": "removed_nodes_give_stale_errors_not_new_nodes"
+        }
+      ],
+      "limitations": []
+    },
+    {
+      "id": "M7-DETERMINISM-01",
+      "title": "The same inputs give the same frames, scene and semantics.",
+      "gate": "M7",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-test",
+          "target": "tasks",
+          "test": "the_same_inputs_give_the_same_frames_scene_and_semantics"
+        }
+      ],
+      "limitations": [
+        "Headless; fonts are a fixed-width stand-in."
+      ]
+    },
+    {
+      "id": "M7-DEFECTS-01",
+      "title": "Harness assertions catch injected defects in a task list.",
+      "gate": "M7",
+      "checks": [
+        {
+          "kind": "cargo-test",
+          "package": "tessryn-test",
+          "target": "tasks",
+          "test": "every_injected_bug_is_caught"
+        }
+      ],
+      "limitations": [
+        "A plain-node task list, not the B15 reference app."
+      ]
+    }
+  ]
+}

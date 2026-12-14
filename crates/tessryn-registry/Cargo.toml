@@ -1,0 +1,18 @@
+[package]
+name = "tessryn-registry"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Development tool: exports Tessryn's component registry and diagnostic catalogue as versioned JSON"
+
+[dependencies]
+serde_json = "1.0.157"
+tessryn-contracts = { path = "../tessryn-contracts" }
+tessryn-core = { path = "../tessryn-core" }
+tessryn-inspector = { path = "../tessryn-inspector" }
+tessryn-reactivity = { path = "../tessryn-reactivity" }
+tessryn-test = { path = "../tessryn-test" }
+tessryn-types = { path = "../tessryn-types" }
+
+[lints]
+workspace = true

@@ -6,7 +6,7 @@ These rules apply to every change, whether a person or a coding agent (Claude, C
 
 `status/roadmap.json` is the single source of truth for where Tessryn is. The website (`web/`) reads it at build time to show the current release, the MVP gates, the work packages and the changelog. If it goes stale, the public site lies.
 
-**A pull request that changes the framework must update `status/roadmap.json` in the same pull request.** Framework paths are `crates/`, `Cargo.toml`, `Cargo.lock`, `platform/`, `schemas/`, `tools/`, `examples/`, `benches/` and `tests/`.
+**A pull request that changes the framework must update `status/roadmap.json` in the same pull request.** Framework paths are `crates/`, `Cargo.toml`, `Cargo.lock`, `platform/`, `schemas/`, `tools/`, `examples/`, `benches/`, `tests/` and `acceptance/`.
 
 When you change one of those paths:
 
@@ -28,12 +28,12 @@ CI runs the same check on every pull request. If a framework change truly does n
 ## Claims and evidence
 
 - Performance, accessibility and agent-success figures are targets until a reproducible measurement exists. Don't write them as results, in code comments, docs or on the website.
-- Don't edit, skip or weaken tests or acceptance criteria to make a change pass.
+- Don't edit, skip or weaken tests or acceptance criteria to make a change pass. `acceptance/manifest.json` and the tests it names are the evaluator: never remove, rename or loosen a check there to make a requirement pass, and report the verdict `tessryn verify` gives, including `blocked` and `not-run`.
 - Report the commands you actually ran and their results in the pull request.
 
 ## Code
 
-- Rust 1.92.0, edition 2024. `unsafe` is forbidden in the workspace unless an accepted decision record allows it for a named module.
+- Rust 1.100.1, edition 2024. `unsafe` is forbidden in the workspace unless an accepted decision record allows it for a named module.
 - Run the local checks in `CONTRIBUTING.md` before opening a pull request.
 - Keep OS SDKs, GPU handles and developer tools out of `tessryn-core`.
 

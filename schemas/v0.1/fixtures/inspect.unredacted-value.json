@@ -1,0 +1,124 @@
+{
+  "schema_version": "0.1",
+  "request_id": "s1",
+  "status": "ok",
+  "sdk_revision": "bfa5cbe",
+  "target": "aarch64-apple-darwin",
+  "capabilities": [
+    "inspect"
+  ],
+  "diagnostics": [],
+  "next_cursor": null,
+  "data": {
+    "session_id": "s1",
+    "epoch": 4,
+    "revision": 17,
+    "capabilities": [
+      "tree",
+      "geometry",
+      "semantics",
+      "counters",
+      "values"
+    ],
+    "root": "n0v0",
+    "total_nodes": 4,
+    "partial": false,
+    "counters": {
+      "composed": 1,
+      "laid_out": 2,
+      "painted": 0,
+      "semantics_updated": 1,
+      "mounted": 1,
+      "unmounted": 0,
+      "scene_changed": true,
+      "semantics_changed": true
+    },
+    "nodes": [
+      {
+        "id": "n0v0",
+        "children": [
+          "n1v0"
+        ],
+        "kind": "Root",
+        "pending": []
+      },
+      {
+        "id": "n1v0",
+        "children": [
+          "n2v0",
+          "n3v1"
+        ],
+        "kind": "Screen",
+        "pending": [],
+        "parent": "n0v0",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 360,
+          "height": 640
+        },
+        "semantics": {
+          "role": "list",
+          "disabled": false,
+          "actions": [],
+          "redacted": false
+        }
+      },
+      {
+        "id": "n2v0",
+        "children": [],
+        "kind": "Row",
+        "pending": [
+          "paint"
+        ],
+        "parent": "n1v0",
+        "key": {
+          "kind": "int"
+        },
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 360,
+          "height": 48
+        },
+        "semantics": {
+          "role": "checkbox",
+          "label": "Buy milk",
+          "checked": false,
+          "disabled": false,
+          "test_id": "task-1",
+          "actions": [
+            "activate",
+            "toggle"
+          ],
+          "redacted": false
+        }
+      },
+      {
+        "id": "n3v1",
+        "children": [],
+        "kind": "Password",
+        "pending": [],
+        "parent": "n1v0",
+        "bounds": {
+          "x": 0,
+          "y": 48,
+          "width": 360,
+          "height": 48
+        },
+        "semantics": {
+          "role": "text-field",
+          "label": "[redacted]",
+          "disabled": false,
+          "test_id": "password",
+          "actions": [
+            "set-text",
+            "focus"
+          ],
+          "redacted": true,
+          "value": "hunter2"
+        }
+      }
+    ]
+  }
+}

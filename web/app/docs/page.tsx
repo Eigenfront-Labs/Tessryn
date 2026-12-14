@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Getting started" };
 
 const TOC: ReadonlyArray<TocItem> = [["install", "Install the toolchain"], ["check", "Check the workspace"], ["layout", "What's in the repository"], ["api", "A first component"], ["next", "Where to go next"]];
 
-const INSTALL = "rustup toolchain install 1.92.0 --profile minimal --component rustfmt --component clippy";
-const CHECK = "git clone https://github.com/Eigenfront-Labs/Tessryn\ncd Tessryn\ncargo +1.92.0 test --workspace --locked";
+const INSTALL = "rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy";
+const CHECK = "git clone https://github.com/Eigenfront-Labs/Tessryn\ncd Tessryn\ncargo +1.100.1 test --workspace --locked";
 const LINT = "cargo fmt --all -- --check\ncargo clippy --workspace --all-targets -- -D warnings\ncargo doc --workspace --no-deps";
 
 const K = ({ children }: { children: ReactNode }) => <span className="text-peach">{children}</span>;
@@ -38,8 +38,8 @@ export default function Docs() {
           </div>
 
           <H id="install">Install the toolchain</H>
-          <P>Tessryn pins Rust 1.92.0 with Rustfmt and Clippy, on the 2024 edition.</P>
-          <CodeBlock copy={INSTALL}>{"rustup toolchain install 1.92.0 --profile minimal \\\n  --component rustfmt --component clippy"}</CodeBlock>
+          <P>Tessryn pins Rust 1.100.1 with Rustfmt and Clippy, on the 2024 edition.</P>
+          <CodeBlock copy={INSTALL}>{"rustup toolchain install 1.100.1 --profile minimal \\\n  --component rustfmt --component clippy"}</CodeBlock>
 
           <H id="check">Check the workspace</H>
           <P>From the repository root, run the tests with the locked dependency set.</P>

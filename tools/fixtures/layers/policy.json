@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "crates": {
+    "fixture-core": { "layer": 2, "plane": "exec", "pure": true }
+  },
+  "forbidden_in_pure": ["wgpu", "wgpu-*", "winit"]
+}

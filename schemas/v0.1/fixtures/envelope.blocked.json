@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.1",
+  "request_id": "r3",
+  "status": "blocked",
+  "sdk_revision": "3383768",
+  "target": "aarch64-apple-ios",
+  "data": null,
+  "diagnostics": [
+    { "code": "device.not-connected", "severity": "error", "message": "No iOS device is connected" }
+  ]
+}

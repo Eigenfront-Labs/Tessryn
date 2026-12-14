@@ -1,0 +1,12 @@
+[package]
+name = "tessryn-semantics"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Semantic (accessibility) nodes, roles and actions for Tessryn"
+
+[dependencies]
+tessryn-types = { path = "../tessryn-types" }
+
+[lints]
+workspace = true

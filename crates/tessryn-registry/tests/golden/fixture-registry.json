@@ -1,0 +1,122 @@
+{
+  "sdk_version": "0.0.0",
+  "features": [],
+  "components": [
+    {
+      "id": "tessryn.fixtures.Checkbox",
+      "name": "Checkbox",
+      "summary": "A box the user can tick, with a label.",
+      "role": "checkbox",
+      "stability": "experimental",
+      "since": "0.1.0",
+      "platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": true,
+          "summary": "What the checkbox controls."
+        },
+        {
+          "name": "checked",
+          "kind": "bool",
+          "required": false,
+          "default": false,
+          "summary": "Whether it is ticked."
+        },
+        {
+          "name": "tint",
+          "kind": "color",
+          "required": false,
+          "default": "#1f6f6bff",
+          "summary": "Colour of the tick."
+        },
+        {
+          "name": "min_size",
+          "kind": "number",
+          "required": false,
+          "default": 44.0,
+          "summary": "Smallest touch target, in logical units."
+        }
+      ],
+      "events": [
+        {
+          "name": "on_toggle",
+          "payload": "bool",
+          "summary": "Fired with the new state when tapped."
+        }
+      ]
+    },
+    {
+      "id": "tessryn.fixtures.Gap",
+      "name": "Gap",
+      "summary": "A gap with no role.",
+      "stability": "stable",
+      "since": "0.1.0",
+      "platforms": [
+        "android",
+        "ios",
+        "macos"
+      ],
+      "props": [
+        {
+          "name": "size",
+          "kind": "number",
+          "required": false,
+          "default": 8.0,
+          "summary": "Size in logical units."
+        }
+      ],
+      "events": []
+    },
+    {
+      "id": "tessryn.fixtures.TextField",
+      "name": "TextField",
+      "summary": "A single line of editable text.",
+      "role": "text-field",
+      "stability": "experimental",
+      "since": "0.1.0",
+      "platforms": [
+        "android",
+        "macos"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "kind": "text",
+          "required": true,
+          "summary": "What the field is for, announced by screen readers."
+        },
+        {
+          "name": "value",
+          "kind": "text",
+          "required": true,
+          "summary": "The current text."
+        },
+        {
+          "name": "max_length",
+          "kind": "integer",
+          "required": false,
+          "default": 280,
+          "summary": "Most characters allowed."
+        }
+      ],
+      "events": [
+        {
+          "name": "on_change",
+          "payload": "String",
+          "summary": "Fired with the new text after each edit."
+        },
+        {
+          "name": "on_submit",
+          "payload": "()",
+          "summary": "Fired when the user submits."
+        }
+      ]
+    }
+  ]
+}

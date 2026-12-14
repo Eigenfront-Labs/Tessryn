@@ -1,0 +1,59 @@
+{
+  "schema_version": "0.1",
+  "request_id": "verify",
+  "status": "blocked",
+  "sdk_revision": "9c74db5",
+  "target": "aarch64-apple-darwin",
+  "capabilities": [
+    "verify"
+  ],
+  "next_cursor": null,
+  "diagnostics": [
+    {
+      "code": "verify.no-device",
+      "severity": "warning",
+      "message": "M4-DEVICE-01: needs a physical android device",
+      "details": {
+        "requirement_id": "M4-DEVICE-01"
+      }
+    }
+  ],
+  "data": {
+    "provenance": {
+      "manifest": "acceptance/manifest.json",
+      "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "manifest_committed": true,
+      "source_revision": "9c74db5",
+      "source_dirty": false,
+      "toolchain": "rustc 1.92.0 (ded5c06cf 2025-12-08)"
+    },
+    "summary": {
+      "pass": 1,
+      "fail": 0,
+      "blocked": 1,
+      "not_run": 0
+    },
+    "results": [
+      {
+        "requirement_id": "M7-REDACT-01",
+        "status": "pass",
+        "evidence": [
+          {
+            "kind": "cargo-test",
+            "test": "tessryn-inspector/inspect::values_keys_and_sensitive_nodes_are_redacted",
+            "artifact": "target/tessryn-verify/M7-REDACT-01-0.log"
+          }
+        ],
+        "limitations": [
+          "No live transport yet; tested in process."
+        ]
+      },
+      {
+        "requirement_id": "M4-DEVICE-01",
+        "status": "blocked",
+        "evidence": [],
+        "limitations": []
+      }
+    ]
+  }
+}

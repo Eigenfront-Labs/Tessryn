@@ -1,0 +1,15 @@
+[package]
+name = "tessryn-test"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Development tool: deterministic headless test harness for Tessryn UIs"
+
+[dependencies]
+tessryn-contracts = { path = "../tessryn-contracts" }
+tessryn-core = { path = "../tessryn-core" }
+tessryn-inspector = { path = "../tessryn-inspector" }
+tessryn-types = { path = "../tessryn-types" }
+
+[lints]
+workspace = true

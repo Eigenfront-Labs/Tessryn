@@ -1,0 +1,12 @@
+[package]
+name = "tessryn-scene"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Backend-neutral scene IR for Tessryn: draw commands, groups, damage tracking, image resources and a CPU reference renderer"
+
+[dependencies]
+tessryn-types = { path = "../tessryn-types" }
+
+[lints]
+workspace = true

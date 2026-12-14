@@ -1,0 +1,48 @@
+# cargo-mutants: changes the code on purpose (flips a condition, returns a default)
+# and checks that some test fails. A mutant that survives means no test noticed the
+# change. CI runs this weekly (.github/workflows/mutants.yml); run it locally with
+# `cargo mutants -p <crate>`.
+
+# The binary entry point only forwards to the library, which is tested directly.
+exclude_globs = ["crates/tessryn-cli/src/main.rs"]
+
+# Mutants no test can reasonably kill. Each needs a reason; don't add one to hide a
+# real gap.
+exclude_re = [
+    # Only differs once an arena holds u32::MAX slots (16 GiB of IDs).
+    'replace < with <= in Arena<T, I>::insert',
+    # Only differs for a determinant of exactly f32::EPSILON.
+    'replace < with <= in Transform::inverse',
+    # Signals are never Check or Dirty, so refreshing one as if it were a memo does nothing.
+    'replace Node::is_memo -> bool with true',
+    # At alpha 0, `v / a` is NaN and a NaN cast to u8 is 0, the same as the guarded branch.
+    'replace > with >= in Pixmap::rgba8',
+    # Only reached for non-finite values, and no non-finite value equals 0.
+    'replace > with >= in PixelBox::around',
+    # A box empty on either axis already gives empty pixel loops; the reset is cosmetic.
+    'replace \|\| with && in PixelBox::intersect',
+    # Combined opacity only feeds the change fingerprint. Dividing instead stores
+    # 1 / (product of opacities), which tells the same changes apart.
+    'replace \* with / in visuals',
+    # Both `>` in the linear layout: weights are only kept when positive, so a total of 0
+    # means no weighted children and the weighted loop does nothing; and with one child
+    # the space-between gap is only added after the last child, where nothing reads it.
+    'replace > with >= in LayoutTree::linear',
+    # The list is empty until B10 adds the public widgets; remove this line then.
+    'replace public_components -> Vec<fn\(\)-> ComponentDescriptor> with vec!\[\]',
+    # SHA-256's choose XORs two terms that never share a set bit, so `|` gives the same
+    # result. In majority one `|` binds looser than the `^` left over, which again joins
+    # two terms that never share a set bit.
+    'replace \^ with \| in (choose|majority)',
+    # Two `Instant`s are practically never equal, so `<` and `<=` wait the same time.
+    'replace < with <= in collect',
+    # Each verdict has its own rank, so an equal rank is the same verdict and taking it
+    # again changes nothing.
+    'replace > with >= in verify_with_progress',
+    # Reads the real process's terminal and colour variables. Tests can't set those
+    # (changing the environment is unsafe), and a test run often leaves them unset.
+    'replace Terminal::detect -> Self with Default::default\(\)',
+    # Joins sdk_roots and newest_ndk, which have their own tests; its result depends on
+    # which NDKs the machine running the tests has installed.
+    'replace find_ndk -> Option<PathBuf>',
+]

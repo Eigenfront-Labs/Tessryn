@@ -1,0 +1,71 @@
+name: Mutation tests
+# cargo-mutants changes code on purpose (flips a comparison, returns a default) and
+# checks that a test fails. A surviving mutant is code no test really checks.
+#
+# - On pull requests: only the lines the pull request changes, so new code must come
+#   with tests that would notice it breaking.
+# - Weekly and on demand: the whole workspace, in four shards.
+# Settings and the few allowed exclusions live in .cargo/mutants.toml.
+on:
+  # Every pull request, with no path filter: changed-lines is a required check, and a
+  # required check that never runs blocks the merge. It passes when no Rust changed.
+  pull_request:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+# A new push to a pull request replaces its run still going. The weekly run is never
+# cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  RUSTUP_TOOLCHAIN: 1.100.1
+jobs:
+  changed-lines:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      - name: Mutants in the changed lines
+        run: |
+          git diff "origin/${{ github.base_ref }}...HEAD" -- crates > pr.diff
+          if [ ! -s pr.diff ]; then
+            echo "No changes under crates/, so there are no mutants to test."
+            exit 0
+          fi
+          cargo mutants --workspace --no-shuffle -j 2 --in-diff pr.diff
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutants-pr
+          path: mutants.out
+  workspace:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      - name: Mutants, shard ${{ matrix.shard }} of 4
+        run: cargo mutants --workspace --no-shuffle -j 2 --shard ${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutants-shard-${{ matrix.shard }}
+          path: mutants.out

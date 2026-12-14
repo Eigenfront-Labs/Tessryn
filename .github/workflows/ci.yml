@@ -5,18 +5,94 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 permissions:
   contents: read
+# A new push replaces the run still going for the same branch or pull request. Runs on
+# main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   workspace:
     runs-on: ubuntu-latest
     env:
-      RUSTUP_TOOLCHAIN: 1.92.0
+      RUSTUP_TOOLCHAIN: 1.100.1
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.92.0 --profile minimal --component rustfmt --component clippy
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo doc --workspace --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - name: Acceptance verifier
+        # Exit 3 (blocked) is expected while the device requirements can't run here;
+        # exit 1 (a failed requirement) or 2 fails the job.
+        run: |
+          cargo build --locked -p tessryn-cli
+          set +e
+          ./target/debug/tessryn verify --json --require-committed > target/verify-report.json
+          code=$?
+          set -e
+          cat target/verify-report.json
+          test "$code" -eq 0 || test "$code" -eq 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-report
+          path: |
+            target/verify-report.json
+            target/tessryn-verify/
+  coverage:
+    # Line coverage for every crate. The job fails if total line coverage drops below
+    # the floor, so tests can't quietly stop exercising code. Raise the floor as
+    # coverage grows; never lower it to get a pull request through.
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.1 --profile minimal --component llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      - name: Tests with coverage
+        run: cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info --fail-under-lines 88
+      - name: Coverage summary
+        if: always()
+        run: |
+          {
+            echo '### Line coverage'
+            echo '```'
+            cargo llvm-cov report --summary-only
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-lcov
+          path: target/lcov.info
+  dependencies:
+    # Licences, security advisories, banned crates and sources, from deny.toml.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+  tools:
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Tool tests
+        run: node --test tools/*.test.mjs
+      - name: Crate dependency rules
+        run: node tools/check-layers.mjs
   roadmap:
     runs-on: ubuntu-latest
     steps:

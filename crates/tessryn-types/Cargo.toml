@@ -1,0 +1,9 @@
+[package]
+name = "tessryn-types"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Shared value types for Tessryn: generation-checked IDs and keyed child reconciliation"
+
+[lints]
+workspace = true
