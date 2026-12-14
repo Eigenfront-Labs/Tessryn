@@ -6,6 +6,8 @@ name: Mutation tests
 #   with tests that would notice it breaking.
 # - Weekly and on demand: the whole workspace, in four shards.
 # Settings and the few allowed exclusions live in .cargo/mutants.toml.
+# .github/scripts/run-mutants.sh decides the result: missed mutants fail the job,
+# mutants that only time out (the tests hung, so they were noticed) don't.
 on:
   # Every pull request, with no path filter: changed-lines is a required check, and a
   # required check that never runs blocks the merge. It passes when no Rust changed.
@@ -42,7 +44,7 @@ jobs:
             echo "No changes under crates/, so there are no mutants to test."
             exit 0
           fi
-          cargo mutants --workspace --no-shuffle -j 2 --in-diff pr.diff
+          .github/scripts/run-mutants.sh --workspace --no-shuffle -j 2 --in-diff pr.diff
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,7 +65,7 @@ jobs:
         with:
           tool: cargo-mutants
       - name: Mutants, shard ${{ matrix.shard }} of 4
-        run: cargo mutants --workspace --no-shuffle -j 2 --shard ${{ matrix.shard }}/4
+        run: .github/scripts/run-mutants.sh --workspace --no-shuffle -j 2 --shard ${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
