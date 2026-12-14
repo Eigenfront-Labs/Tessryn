@@ -506,6 +506,36 @@ fn ndk_advice(set: bool, found: Option<&Path>) -> (String, String) {
     }
 }
 
+/// The Xcode item. iOS builds need a Mac, so elsewhere it's missing and its fix
+/// says so.
+fn xcode_item(on_mac: bool, found: Option<String>) -> Item {
+    let (fix, code, message) = if on_mac {
+        (
+            "xcode-select --install",
+            "doctor.missing-xcode",
+            "Xcode's command-line tools weren't found",
+        )
+    } else {
+        (
+            "build for iOS on a Mac with Xcode installed",
+            "doctor.unsupported-host",
+            "iOS builds need a Mac",
+        )
+    };
+    Item {
+        group: "iOS",
+        id: "xcode".into(),
+        label: "Xcode",
+        ok: found.is_some(),
+        required: false,
+        found,
+        expected: None,
+        fix: Some(fix.into()),
+        code,
+        message: message.into(),
+    }
+}
+
 /// Progress lines go to stderr only for people: in text mode, to a terminal.
 fn shows_progress(format: Format, terminal: &Terminal) -> bool {
     format != Format::Json && terminal.stderr_is_terminal
@@ -602,34 +632,11 @@ pub fn doctor(ctx: &Ctx) -> Output {
         code: "doctor.missing-ndk",
         message,
     });
-    if cfg!(target_os = "macos") {
-        let xcode = quick("xcode-select", &["-p"], &ctx.workspace);
-        items.push(Item {
-            group: "iOS",
-            id: "xcode".into(),
-            label: "Xcode",
-            ok: xcode.is_some(),
-            required: false,
-            found: xcode,
-            expected: None,
-            fix: Some("xcode-select --install".into()),
-            code: "doctor.missing-xcode",
-            message: "Xcode's command-line tools weren't found".into(),
-        });
-    } else {
-        items.push(Item {
-            group: "iOS",
-            id: "xcode".into(),
-            label: "Xcode",
-            ok: false,
-            required: false,
-            found: None,
-            expected: None,
-            fix: None,
-            code: "doctor.unsupported-host",
-            message: "iOS builds need a Mac".into(),
-        });
-    }
+    let on_mac = cfg!(target_os = "macos");
+    let xcode = on_mac
+        .then(|| quick("xcode-select", &["-p"], &ctx.workspace))
+        .flatten();
+    items.push(xcode_item(on_mac, xcode));
 
     doctor_report(ctx, &items)
 }
@@ -1536,6 +1543,33 @@ mod tests {
         );
         assert_eq!(newest_ndk(&[empty]), None);
         assert!(sdk_roots().contains(&PathBuf::from("/Users/Shared/Android/sdk")));
+    }
+
+    #[test]
+    fn xcode_is_missing_with_a_fix_on_and_off_a_mac() {
+        let off = xcode_item(false, None);
+        assert!(!off.ok);
+        assert_eq!(off.code, "doctor.unsupported-host");
+        assert_eq!(
+            off.fix.as_deref(),
+            Some("build for iOS on a Mac with Xcode installed")
+        );
+        let missing = xcode_item(true, None);
+        assert_eq!((missing.ok, missing.code), (false, "doctor.missing-xcode"));
+        assert_eq!(missing.fix.as_deref(), Some("xcode-select --install"));
+        let found = xcode_item(true, Some("/Applications/Xcode.app".into()));
+        assert!(found.ok && found.found.is_some());
+
+        // Off a Mac, the reply still offers a fix for the missing item.
+        let e = json(&doctor_report(&ctx_in(".".into(), Format::Json), &[off]));
+        assert_eq!(
+            e.data["items"][0]["fix"],
+            "build for iOS on a Mac with Xcode installed"
+        );
+        assert_eq!(
+            e.diagnostics[0].hint.as_deref(),
+            Some("build for iOS on a Mac with Xcode installed")
+        );
     }
 
     fn item(group: &'static str, id: &str, ok: bool, required: bool) -> Item {
