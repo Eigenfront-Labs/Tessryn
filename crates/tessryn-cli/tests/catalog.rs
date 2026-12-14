@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use tessryn_cli::diagnostic_catalog;
 use tessryn_contracts::DiagnosticCode;
-use tessryn_registry::{diagnostic_catalog, diagnostics_markdown};
+use tessryn_registry::diagnostics_markdown;
 
 fn workspace() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -43,7 +44,7 @@ fn docs_diagnostics_md_is_up_to_date() {
     assert_eq!(
         on_disk,
         diagnostics_markdown(&diagnostic_catalog()),
-        "docs/diagnostics.md is stale; run `cargo run -p tessryn-registry -- diagnostics --markdown > docs/diagnostics.md`"
+        "docs/diagnostics.md is stale; run `cargo run -p tessryn-cli -- diagnostics --markdown > docs/diagnostics.md`"
     );
 }
 
@@ -92,8 +93,10 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
 
 const NAMESPACES: &[&str] = &[
     "cargo",
+    "cli",
     "compose",
     "contract",
+    "doctor",
     "frame",
     "image",
     "inspect",
@@ -101,11 +104,13 @@ const NAMESPACES: &[&str] = &[
     "phase",
     "registry",
     "render",
+    "report",
     "rustc",
     "scene",
     "semantics",
-    "test",
     "snapshot",
+    "test",
+    "verify",
 ];
 
 /// A literal that is a diagnostic code, or starts with one followed by `:` as in an

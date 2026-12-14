@@ -87,6 +87,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tessryn-cli"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tessryn-contracts",
+ "tessryn-inspector",
+ "tessryn-registry",
+ "tessryn-test",
+ "tessryn-types",
+]
+
+[[package]]
 name = "tessryn-contracts"
 version = "0.0.0"
 dependencies = [

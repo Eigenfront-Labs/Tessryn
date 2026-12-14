@@ -17,7 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FILE = "status/roadmap.json";
 
 // Paths whose change means the framework itself changed.
-export const FRAMEWORK_PATHS = [/^crates\//, /^Cargo\.toml$/, /^Cargo\.lock$/, /^platform\//, /^schemas\//, /^tools\/(?!check-roadmap)/, /^examples\//, /^benches\//, /^tests\//];
+export const FRAMEWORK_PATHS = [/^crates\//, /^Cargo\.toml$/, /^Cargo\.lock$/, /^platform\//, /^schemas\//, /^tools\/(?!check-roadmap)/, /^examples\//, /^benches\//, /^tests\//, /^acceptance\//];
 
 const RELEASE = ["planned", "in-progress", "done"];
 const GATE = ["not-run", "blocked", "fail", "pass"];

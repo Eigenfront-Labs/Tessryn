@@ -56,6 +56,14 @@ pub enum ContractError {
         /// What's wrong, naming the node.
         message: String,
     },
+    /// A verification report is inconsistent. `code` is one of
+    /// [`REPORT_CODES`](crate::REPORT_CODES).
+    InvalidReport {
+        /// The stable code.
+        code: &'static str,
+        /// What's wrong.
+        message: String,
+    },
     /// A reply reports `error` or `blocked` without a diagnostic explaining why.
     StatusWithoutDiagnostic {
         /// The status reported.
@@ -87,7 +95,9 @@ impl ContractError {
             Self::InvalidDocument { .. } => ERROR_CODES[4],
             Self::PassWithoutEvidence { .. } => ERROR_CODES[5],
             Self::StatusWithoutDiagnostic { .. } => ERROR_CODES[6],
-            Self::InvalidRegistry { code, .. } | Self::InvalidSnapshot { code, .. } => code,
+            Self::InvalidRegistry { code, .. }
+            | Self::InvalidSnapshot { code, .. }
+            | Self::InvalidReport { code, .. } => code,
         }
     }
 
@@ -125,6 +135,9 @@ impl fmt::Display for ContractError {
             Self::InvalidRegistry { message, .. } => write!(f, "invalid registry: {message}"),
             Self::InvalidSnapshot { message, .. } => {
                 write!(f, "invalid inspector snapshot: {message}")
+            }
+            Self::InvalidReport { message, .. } => {
+                write!(f, "invalid verification report: {message}")
             }
             Self::StatusWithoutDiagnostic { status } => write!(
                 f,

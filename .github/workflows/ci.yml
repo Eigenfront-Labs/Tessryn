@@ -17,6 +17,24 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo doc --workspace --no-deps --locked
+      - name: Acceptance verifier
+        # Exit 3 (blocked) is expected while the device requirements can't run here;
+        # exit 1 (a failed requirement) or 2 fails the job.
+        run: |
+          cargo build --locked -p tessryn-cli
+          set +e
+          ./target/debug/tessryn verify --json --require-committed > target/verify-report.json
+          code=$?
+          set -e
+          cat target/verify-report.json
+          test "$code" -eq 0 || test "$code" -eq 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-report
+          path: |
+            target/verify-report.json
+            target/tessryn-verify/
   tools:
     runs-on: ubuntu-latest
     env:

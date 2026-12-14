@@ -10,6 +10,7 @@ use serde_json::Value;
 use tessryn_contracts::{
     Envelope, PropKind, RequirementResult, Severity, Status, Verdict, diagnostics_from_cargo,
     parse_envelope, parse_inspector_page, parse_registry, parse_requirement_result,
+    parse_verification_report,
 };
 
 /// What a fixture must produce: `None` to be accepted, or the expected error code.
@@ -116,6 +117,29 @@ const EXPECTED: &[(&str, Option<&str>)] = &[
         "inspect.unknown-capability.json",
         Some("contract.invalid-document"),
     ),
+    ("report.ok.json", None),
+    // Nothing checked is never ok: an empty report is blocked.
+    ("report.empty.json", None),
+    (
+        "report.ok-over-blocked.json",
+        Some("report.status-mismatch"),
+    ),
+    (
+        "report.blocked-over-fail.json",
+        Some("report.status-mismatch"),
+    ),
+    (
+        "report.summary-mismatch.json",
+        Some("report.summary-mismatch"),
+    ),
+    (
+        "report.duplicate-requirement.json",
+        Some("report.duplicate-requirement"),
+    ),
+    (
+        "report.pass-without-evidence.json",
+        Some("contract.pass-without-evidence"),
+    ),
 ];
 
 fn dir() -> PathBuf {
@@ -137,8 +161,12 @@ fn outcome(name: &str) -> Option<String> {
         parse_registry(&json).err()
     } else if name.starts_with("inspect.") {
         parse_inspector_page(&json).err()
+    } else if name.starts_with("report.") {
+        parse_verification_report(&json).err()
     } else {
-        panic!("fixture {name} must start with envelope., requirement., registry. or inspect.");
+        panic!(
+            "fixture {name} must start with envelope., requirement., registry., inspect. or report."
+        );
     };
     err.map(|e| e.code().to_owned())
 }

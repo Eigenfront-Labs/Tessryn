@@ -30,6 +30,7 @@ mod envelope;
 mod error;
 mod inspect;
 mod registry;
+mod report;
 mod verdict;
 mod version;
 
@@ -45,6 +46,9 @@ pub use registry::{
     ComponentContract, EventContract, PropContract, PropKind, REGISTRY_CODES, Registry, Stability,
     parse_registry,
 };
+pub use report::{
+    Provenance, REPORT_CODES, VerdictSummary, VerificationReport, parse_verification_report,
+};
 pub use verdict::{Evidence, RequirementResult, Verdict, parse_requirement_result};
 pub use version::{InvalidSchemaVersion, SchemaVersion};
 
@@ -52,7 +56,7 @@ use tessryn_types::DiagnosticDoc;
 use tessryn_types::DiagnosticLevel::{Error, Warning};
 
 /// Documentation for every code this crate reports: [`ERROR_CODES`],
-/// [`REGISTRY_CODES`], [`SNAPSHOT_CODES`] and [`CARGO_CODES`].
+/// [`REGISTRY_CODES`], [`SNAPSHOT_CODES`], [`REPORT_CODES`] and [`CARGO_CODES`].
 pub const DIAGNOSTICS: &[DiagnosticDoc] = &[
     DiagnosticDoc {
         code: "contract.malformed-json",
@@ -157,6 +161,24 @@ pub const DIAGNOSTICS: &[DiagnosticDoc] = &[
         fix: "Set partial exactly when a next cursor is returned.",
     },
     DiagnosticDoc {
+        code: "report.duplicate-requirement",
+        level: Error,
+        summary: "A verification report lists the same requirement twice.",
+        fix: "Give each requirement in the manifest a unique ID.",
+    },
+    DiagnosticDoc {
+        code: "report.summary-mismatch",
+        level: Error,
+        summary: "A verification report's summary doesn't match its results.",
+        fix: "Compute the summary from the results; never write it separately.",
+    },
+    DiagnosticDoc {
+        code: "report.status-mismatch",
+        level: Error,
+        summary: "A verification reply's status isn't the one its verdicts call for, such as ok with a failed requirement.",
+        fix: "Use ok only when every requirement passed, error when any failed, and blocked otherwise.",
+    },
+    DiagnosticDoc {
         code: "rustc.compile-error",
         level: Error,
         summary: "The compiler reported an error without its own code. Errors with a code appear as rustc.<code>, such as rustc.e0308; Clippy lints as clippy.<lint>.",
@@ -187,6 +209,7 @@ mod catalogue_tests {
             .iter()
             .chain(REGISTRY_CODES)
             .chain(SNAPSHOT_CODES)
+            .chain(REPORT_CODES)
             .chain(CARGO_CODES)
             .copied()
             .collect();

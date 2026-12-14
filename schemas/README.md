@@ -28,11 +28,15 @@ The full list of codes, including the `registry.*` codes below, is generated int
 
 ## Component registry
 
-`tessryn-registry components` prints the registry: an envelope whose `data` lists every public component with its props, defaults, events, accessibility role, stability and supported platforms. It is generated from the compiled `component!` declarations, never by parsing source. `parse_registry` checks the envelope, then the registry rules: valid and unique IDs, a summary for every component, prop and event, defaults that match their kind, and events named `on_…`. A broken rule fails with a `registry.*` code.
+`tessryn components` prints the registry: an envelope whose `data` lists every public component with its props, defaults, events, accessibility role, stability and supported platforms. It is generated from the compiled `component!` declarations, never by parsing source. `parse_registry` checks the envelope, then the registry rules: valid and unique IDs, a summary for every component, prop and event, defaults that match their kind, and events named `on_…`. A broken rule fails with a `registry.*` code.
 
 ## Inspector snapshots
 
 An inspector reply's `data` is one page of a snapshot of the UI's last frame: its session, frame `epoch` and `revision`, the session's capabilities, and nodes in depth-first order. `parse_inspector_page` checks the envelope, then that the page leaks nothing: a field value or key needs the `values` capability, a node marked sensitive shows `[redacted]` for its label and value, no node appears twice, and `partial` is true exactly when `next_cursor` is set. There is no capability for writing state or running code, so a document claiming one is rejected. A broken rule fails with a `snapshot.*` code; refused requests use `inspect.*` codes.
+
+## Verification reports
+
+`tessryn verify --json` replies with a report: the manifest path and SHA-256, whether the manifest matches the committed version, the source revision, whether the tree had uncommitted changes, the compiler version, one result per requirement and a summary. `parse_verification_report` checks that each result is valid (a `pass` needs evidence), that requirement IDs are unique, that the summary counts the results, and that the envelope's status is the one the verdicts call for: `ok` only when every requirement passed, `error` when any failed, `blocked` otherwise. A broken rule fails with a `report.*` code.
 
 ## Cargo adapter
 

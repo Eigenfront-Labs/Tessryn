@@ -22,6 +22,12 @@ node --test tools/*.test.mjs
 node tools/check-layers.mjs
 ```
 
+The acceptance verifier runs the requirements in `acceptance/manifest.json` and prints a readable report (add `--json` for the machine-readable one). Exit 3 means some requirements are blocked or not run (the device checks, for now); exit 1 means one failed. Report its result in the pull request.
+
+```sh
+cargo run -p tessryn-cli -- verify
+```
+
 Commit the workspace lockfile when dependencies change. Put public design explanations in `docs/` and link them from the README when they affect contributors.
 
 ## Roadmap status

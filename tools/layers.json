@@ -6,6 +6,7 @@
     "tessryn-core": { "layer": 2, "plane": "exec", "pure": true },
     "tessryn-layout": { "layer": 1, "plane": "exec", "pure": true },
     "tessryn-registry": { "layer": 5, "plane": "dev", "pure": true },
+    "tessryn-cli": { "layer": 6, "plane": "dev", "pure": true },
     "tessryn-inspector": { "layer": 3, "plane": "dev", "pure": true },
     "tessryn-test": { "layer": 4, "plane": "dev", "pure": true },
     "tessryn-reactivity": { "layer": 1, "plane": "exec", "pure": true },
