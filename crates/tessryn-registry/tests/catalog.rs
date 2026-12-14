@@ -104,6 +104,7 @@ const NAMESPACES: &[&str] = &[
     "rustc",
     "scene",
     "semantics",
+    "test",
     "snapshot",
 ];
 

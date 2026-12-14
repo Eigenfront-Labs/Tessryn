@@ -119,3 +119,14 @@ Tools match on the code, which never changes meaning once released. Messages may
 | `snapshot.duplicate-node` | error | An inspector page lists the same node twice. | Walk the tree once per snapshot. |
 | `snapshot.unredacted-sensitive` | error | An inspector page shows the label or value of a node marked sensitive. | Replace a sensitive node's label and value with [redacted]. |
 | `snapshot.value-without-capability` | error | An inspector page shows a field value or text key although the session lacks the values capability. | Leave values out unless the session was granted the values capability. |
+
+## `test`
+
+| Code | Level | What happened | How to fix it |
+|---|---|---|---|
+| `test.assertion` | error | A harness assertion about the UI failed. | Compare the expected and actual values in the message with a snapshot. |
+| `test.input-rejected` | error | The input reached its target but nothing ran: the node is disabled, was removed, or has no handler for the action. | Enable the control, or add an on_action handler for the action. |
+| `test.not-found` | error | A selector found no node, more than one node, or a removed node. | Check the selector against a snapshot; give the node a unique test ID. |
+| `test.not-settled` | error | The UI still wanted frames after 600 frames (10 virtual seconds), so it never became idle. | Look for an effect or animation that writes state on every frame. |
+| `test.not-tappable` | error | The node has no on-screen area to tap, such as a node scrolled out of view or with zero size. | Scroll the node into view or send the action directly with act. |
+| `test.tap-intercepted` | error | A tap at the centre of the node reached a different node, so a user couldn't tap it either. | Check what covers the node, or whether another control is drawn on top. |

@@ -11,7 +11,7 @@ use std::sync::mpsc::{self, Receiver, SyncSender};
 use tessryn_layout::{Constraints, FixedAdvance, Geometry, LayoutSpec, LayoutTree, TextMeasurer};
 use tessryn_reactivity::{ReactiveError, Runtime, ScopeId, Signal, Watcher};
 use tessryn_scene::{Damage, Drawing, Group, Scene};
-use tessryn_semantics::{SemanticTree, Semantics};
+use tessryn_semantics::{Action, SemanticTree, Semantics};
 use tessryn_types::{Arena, NodeId, Point, Rect, Size};
 
 use crate::clock::FrameTime;
@@ -171,6 +171,63 @@ impl FrameReport {
 }
 
 type ContentFn = Rc<dyn Fn(&mut ComposeCx<'_>)>;
+type ActionFn = Rc<dyn Fn(&Runtime, &ActionEvent)>;
+
+/// An action delivered to a node's handler.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionEvent {
+    /// What to do.
+    pub action: Action,
+    /// The new text, for [`Action::SetText`].
+    pub text: Option<String>,
+}
+
+/// User input, in the form every host and the test harness hand to
+/// [`Composer::dispatch`], so tests exercise the same routing as real devices.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Input {
+    /// A tap or click at a point in root coordinates. It goes to the top-most enabled
+    /// node with semantic actions under the point, as [`Composer::hit_test`] finds it,
+    /// which receives [`Action::Activate`] or, failing that, [`Action::Toggle`].
+    Tap(Point),
+    /// An action sent straight to a node, as a screen reader or keyboard does.
+    Action {
+        /// The target.
+        node: NodeId,
+        /// What to do.
+        action: Action,
+        /// The new text, for [`Action::SetText`].
+        text: Option<String>,
+    },
+}
+
+/// What [`Composer::dispatch`] did with an input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Dispatch {
+    /// A handler ran.
+    Handled {
+        /// The node whose handler ran.
+        node: NodeId,
+        /// The action it received.
+        action: Action,
+    },
+    /// Nothing actionable is under the tap.
+    NoTarget,
+    /// The target node was removed.
+    StaleNode,
+    /// The target is disabled, so nothing ran.
+    Disabled {
+        /// The target.
+        node: NodeId,
+    },
+    /// The target has no handler for the action.
+    Unhandled {
+        /// The target.
+        node: NodeId,
+        /// The action nobody handles there.
+        action: Action,
+    },
+}
 /// Layout, paint or semantics work. Paint gets the node's laid-out size.
 type WorkFn = Rc<dyn Fn(&Runtime, Size) -> Rc<dyn Any>>;
 type EqFn = fn(&dyn Any, &dyn Any) -> bool;
@@ -203,6 +260,7 @@ struct NodeData {
     effects: usize,
     senders: Vec<Box<dyn Any>>,
     handlers: Vec<u64>,
+    actions: Vec<(Action, ActionFn)>,
 }
 
 /// Nodes waiting for each phase. Watchers add to it when their inputs change.
@@ -441,8 +499,15 @@ impl Composer {
         tree.report.clone()
     }
 
+    /// Delivers the messages queued when the frame started. A message sent by a handler
+    /// during delivery waits for the next frame, so a handler that keeps sending can't
+    /// hold one frame forever.
     fn deliver_messages(&mut self) {
-        while let Ok((handler, payload)) = self.rx.try_recv() {
+        let waiting = self.tree.queued.load(Ordering::SeqCst);
+        for _ in 0..waiting {
+            let Ok((handler, payload)) = self.rx.try_recv() else {
+                break;
+            };
             self.tree.queued.fetch_sub(1, Ordering::SeqCst);
             let target = self
                 .tree
@@ -458,6 +523,53 @@ impl Composer {
             }
             self.tree.report.messages_delivered += 1;
         }
+    }
+
+    // ----- input -----
+
+    /// Routes one input to a node's action handler and runs it as one transaction.
+    /// Targets are found from the last frame's layout and semantics; the writes take
+    /// effect in the next frame. Every host and the test harness use this one path.
+    pub fn dispatch(&mut self, input: Input) -> Dispatch {
+        let (node, action, text) = match input {
+            Input::Tap(point) => {
+                let Some(node) = self.hit_test(point) else {
+                    return Dispatch::NoTarget;
+                };
+                let has = |a: Action| {
+                    self.tree
+                        .nodes
+                        .get(node)
+                        .is_some_and(|n| n.actions.iter().any(|(x, _)| *x == a))
+                };
+                let action = if has(Action::Activate) || !has(Action::Toggle) {
+                    Action::Activate
+                } else {
+                    Action::Toggle
+                };
+                (node, action, None)
+            }
+            Input::Action { node, action, text } => (node, action, text),
+        };
+        let Some(data) = self.tree.nodes.get(node) else {
+            return Dispatch::StaleNode;
+        };
+        if self.semantics(node).is_some_and(|s| s.disabled) {
+            return Dispatch::Disabled { node };
+        }
+        let Some(handler) = data
+            .actions
+            .iter()
+            .find(|(a, _)| *a == action)
+            .map(|(_, h)| h.clone())
+        else {
+            return Dispatch::Unhandled { node, action };
+        };
+        let event = ActionEvent { action, text };
+        if let Err(e) = self.rt.batch(|rt| handler(rt, &event)) {
+            self.tree.diagnose(e.code(), Some(node), e.to_string());
+        }
+        Dispatch::Handled { node, action }
     }
 
     // ----- inspection -----
@@ -612,6 +724,7 @@ fn create_node(
         effects: 0,
         senders: Vec::new(),
         handlers: Vec::new(),
+        actions: Vec::new(),
     });
     let watcher = tree.watcher(rt, scope, id, Phase::Compose);
     if let Some(node) = tree.nodes.get_mut(id) {
@@ -1085,6 +1198,7 @@ impl<'a> ComposeCx<'a> {
             key: None,
             content: None,
             work: [None, None, None],
+            actions: Vec::new(),
         }
     }
 
@@ -1114,6 +1228,7 @@ pub struct NodeBuilder<'c, 'a> {
     key: Option<Key>,
     content: Option<ContentFn>,
     work: [Option<(WorkFn, EqFn)>; 3],
+    actions: Vec<(Action, ActionFn)>,
 }
 
 impl NodeBuilder<'_, '_> {
@@ -1159,6 +1274,19 @@ impl NodeBuilder<'_, '_> {
         self.work(Phase::Semantics, move |rt, _| run(rt))
     }
 
+    /// Handles `action` when [`Composer::dispatch`] routes it here. Writes inside the
+    /// handler are batched into one transaction. List the action in the node's
+    /// [`semantics`](Self::semantics) too, so taps and screen readers can find it.
+    pub fn on_action(
+        mut self,
+        action: Action,
+        run: impl Fn(&Runtime, &ActionEvent) + 'static,
+    ) -> Self {
+        self.actions.retain(|(a, _)| *a != action);
+        self.actions.push((action, Rc::new(run)));
+        self
+    }
+
     /// Adds the node, or updates the matching node from the last composition, and
     /// composes its content.
     pub fn mount(self) -> NodeId {
@@ -1168,6 +1296,7 @@ impl NodeBuilder<'_, '_> {
             key,
             content,
             work,
+            actions,
         } = self;
         let ident = cx.identify(kind, key);
         let reused = cx
@@ -1237,6 +1366,7 @@ impl NodeBuilder<'_, '_> {
         let has_content = content.is_some();
         if let Some(node) = cx.tree.nodes.get_mut(id) {
             node.content = content;
+            node.actions = actions;
         }
         if has_content || !cx.tree.nodes.get(id).is_some_and(|n| n.children.is_empty()) {
             compose_node(cx.rt, cx.tree, id);

@@ -138,6 +138,7 @@ dependencies = [
  "tessryn-contracts",
  "tessryn-core",
  "tessryn-inspector",
+ "tessryn-test",
  "tessryn-types",
 ]
 
@@ -152,6 +153,16 @@ dependencies = [
 name = "tessryn-semantics"
 version = "0.0.0"
 dependencies = [
+ "tessryn-types",
+]
+
+[[package]]
+name = "tessryn-test"
+version = "0.0.0"
+dependencies = [
+ "tessryn-contracts",
+ "tessryn-core",
+ "tessryn-inspector",
  "tessryn-types",
 ]
 

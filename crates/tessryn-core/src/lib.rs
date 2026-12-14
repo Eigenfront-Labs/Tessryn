@@ -46,10 +46,12 @@ mod clock;
 pub mod component;
 mod composer;
 mod message;
+pub mod services;
 
 pub use clock::{FrameTime, VirtualClock};
 pub use composer::{
-    ComposeCx, Composer, CoreDiagnostic, FrameReport, Key, LazyList, NodeBuilder, Phase,
+    ActionEvent, ComposeCx, Composer, CoreDiagnostic, Dispatch, FrameReport, Input, Key, LazyList,
+    NodeBuilder, Phase,
 };
 pub use message::{SendError, Sender};
 pub use tessryn_layout as layout;
