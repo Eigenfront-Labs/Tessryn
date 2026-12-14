@@ -44,7 +44,11 @@ mod composer;
 mod message;
 
 pub use clock::{FrameTime, VirtualClock};
-pub use composer::{ComposeCx, Composer, CoreDiagnostic, FrameReport, Key, NodeBuilder, Phase};
+pub use composer::{
+    ComposeCx, Composer, CoreDiagnostic, FrameReport, Key, LazyList, NodeBuilder, Phase,
+};
 pub use message::{SendError, Sender};
+pub use tessryn_layout as layout;
 pub use tessryn_reactivity::{ReactiveError, Runtime, ScopeId, Signal};
-pub use tessryn_types::NodeId;
+pub use tessryn_semantics as semantics;
+pub use tessryn_types::{NodeId, Point, Rect, Size};

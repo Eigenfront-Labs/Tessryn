@@ -6,13 +6,17 @@
 //! - [`NodeId`] is the ID of a retained UI node: `(index, generation)`.
 //! - [`reconcile`] matches a new list of child keys against the current children, so
 //!   keyed children keep their identity when they move and duplicate keys are rejected.
+//! - [`Point`], [`Size`], [`Rect`], [`Insets`] and [`Transform`] are geometry in logical
+//!   units, kept fractional until pixels are produced.
 //!
 //! This crate has no dependencies and no platform code.
 
 #![warn(missing_docs)]
 
 mod arena;
+mod geometry;
 mod keyed;
 
 pub use arena::{Arena, ArenaId, NodeId, RawId};
+pub use geometry::{Insets, Point, Rect, Size, Transform};
 pub use keyed::{DuplicateKeys, Placement, Reconciliation, reconcile};

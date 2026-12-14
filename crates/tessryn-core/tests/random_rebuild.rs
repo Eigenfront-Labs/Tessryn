@@ -14,6 +14,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use tessryn_core::layout::LayoutSpec;
+use tessryn_core::semantics::Semantics;
 use tessryn_core::{Composer, FrameReport, FrameTime, NodeId, Phase, Signal};
 
 struct Rng(u64);
@@ -90,9 +92,11 @@ fn build(model: &[RowModel], scale: u32) -> App {
                 .content(move |cx| {
                     let label = cx.rt().get(state.label);
                     cx.node("Cell")
-                        .layout(move |rt| rt.get(state.width) * rt.get(scale))
+                        .layout(move |rt| {
+                            LayoutSpec::spacer().width((rt.get(state.width) * rt.get(scale)) as f32)
+                        })
                         .paint(move |rt| (label.clone(), rt.get(state.color)))
-                        .semantics(move |rt| rt.get(state.done))
+                        .semantics(move |rt| Semantics::checkbox("done", rt.get(state.done)))
                         .mount();
                 })
                 .mount();
@@ -131,9 +135,10 @@ fn snapshot(ui: &Composer) -> Snapshot {
             let c = cell(*row);
             (
                 id,
-                ui.output(c, Phase::Layout),
+                ui.geometry(c).map(|g| g.size.width as u32),
                 ui.output(c, Phase::Paint),
-                ui.output(c, Phase::Semantics),
+                ui.output::<Semantics>(c, Phase::Semantics)
+                    .and_then(|s| s.checked),
             )
         })
         .collect()
@@ -234,7 +239,8 @@ fn run_seed(seed: u64) {
                         let i = rng.below(model.len());
                         model[i].width = 1 + rng.below(4) as u32;
                         rt.set(state(model[i].id).width, model[i].width).unwrap();
-                        (allowed.layout, allowed.paint, allowed.semantics) = (true, true, true);
+                        // A resized cell repaints. Its semantics don't rerun: only bounds move.
+                        (allowed.layout, allowed.paint) = (true, true);
                     }
                     (5, _) => {
                         let i = rng.below(model.len());
@@ -251,7 +257,7 @@ fn run_seed(seed: u64) {
                     _ => {
                         scale = 1 + rng.below(3) as u32;
                         rt.set(app.scale, scale).unwrap();
-                        (allowed.layout, allowed.paint, allowed.semantics) = (true, true, true);
+                        (allowed.layout, allowed.paint) = (true, true);
                     }
                 }
             }

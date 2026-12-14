@@ -4,7 +4,9 @@
   "crates": {
     "tessryn-contracts": { "layer": 0, "plane": "dev", "pure": true },
     "tessryn-core": { "layer": 2, "plane": "exec", "pure": true },
+    "tessryn-layout": { "layer": 1, "plane": "exec", "pure": true },
     "tessryn-reactivity": { "layer": 1, "plane": "exec", "pure": true },
+    "tessryn-semantics": { "layer": 1, "plane": "exec", "pure": true },
     "tessryn-types": { "layer": 0, "plane": "exec", "pure": true }
   },
   "forbidden_in_pure": [

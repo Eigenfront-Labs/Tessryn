@@ -98,12 +98,28 @@ dependencies = [
 name = "tessryn-core"
 version = "0.0.0"
 dependencies = [
+ "tessryn-layout",
  "tessryn-reactivity",
+ "tessryn-semantics",
+ "tessryn-types",
+]
+
+[[package]]
+name = "tessryn-layout"
+version = "0.0.0"
+dependencies = [
  "tessryn-types",
 ]
 
 [[package]]
 name = "tessryn-reactivity"
+version = "0.0.0"
+dependencies = [
+ "tessryn-types",
+]
+
+[[package]]
+name = "tessryn-semantics"
 version = "0.0.0"
 dependencies = [
  "tessryn-types",

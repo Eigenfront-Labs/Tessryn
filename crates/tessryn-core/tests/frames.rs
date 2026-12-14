@@ -4,6 +4,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use tessryn_core::layout::{LayoutSpec, Linear};
+use tessryn_core::semantics::Semantics;
 use tessryn_core::{Composer, FrameTime, Phase, SendError, Signal, VirtualClock};
 
 const VSYNC: Duration = Duration::from_nanos(16_666_667);
@@ -41,12 +43,12 @@ fn card() -> Card {
         (*w2.borrow_mut(), *c2.borrow_mut(), *l2.borrow_mut()) =
             (Some(width), Some(color), Some(label));
         cx.node("Column")
-            .layout(|_| "column")
+            .layout(|_| LayoutSpec::column(Linear::default()))
             .content(move |cx| {
                 cx.node("Card")
-                    .layout(move |rt| rt.get(width))
+                    .layout(move |rt| LayoutSpec::spacer().size(rt.get(width) as f32, 44.0))
                     .paint(move |rt| rt.get(color))
-                    .semantics(move |rt| rt.get(label))
+                    .semantics(move |rt| Semantics::text(rt.get(label)))
                     .mount();
             })
             .mount();
@@ -59,7 +61,8 @@ fn card() -> Card {
             first.painted,
             first.semantics_updated
         ),
-        (2, 2, 1, 1)
+        (2, 3, 1, 1),
+        "root, column and card are each measured once"
     );
     assert!(first.scene_changed && first.semantics_changed);
     assert!(!ui.needs_frame());
@@ -107,8 +110,21 @@ fn a_layout_change_reaches_the_parent_and_the_nodes_later_phases() {
     c.ui.rt().set(c.width, 120).unwrap();
     let r = c.ui.frame(FrameTime::ZERO + VSYNC);
     assert_eq!(r.composed, 0);
-    assert_eq!(r.laid_out, 2, "the card, then its parent column");
-    assert_eq!((r.painted, r.semantics_updated), (1, 1));
+    assert_eq!(
+        r.laid_out, 3,
+        "the card, then its column and the root above it"
+    );
+    assert_eq!(
+        (r.painted, r.semantics_updated),
+        (1, 0),
+        "the resized card repaints; its semantics are unchanged, only its bounds"
+    );
+    assert!(r.scene_changed && r.semantics_changed, "bounds changed");
+    assert_eq!(
+        c.ui.bounds(c.ui.children(c.ui.children(c.ui.root())[0])[0])
+            .map(|b| b.size.width),
+        Some(120.0)
+    );
 }
 
 #[test]
@@ -319,7 +335,10 @@ fn composition_layout_and_paint_cannot_write_state() {
         let n = cx.remember(|| 0_u32);
         let _ = cx.rt().set(n, 1);
         cx.node("Bad")
-            .layout(move |rt| rt.set(n, 2).is_err())
+            .layout(move |rt| {
+                let _ = rt.set(n, 2);
+                LayoutSpec::default()
+            })
             .paint(move |rt| rt.set(n, 3).is_err())
             .mount();
     });

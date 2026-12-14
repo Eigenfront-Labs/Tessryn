@@ -6,7 +6,9 @@ publish = false
 description = "Platform-independent core of the Tessryn application framework"
 
 [dependencies]
+tessryn-layout = { path = "../tessryn-layout" }
 tessryn-reactivity = { path = "../tessryn-reactivity" }
+tessryn-semantics = { path = "../tessryn-semantics" }
 tessryn-types = { path = "../tessryn-types" }
 
 [lints]

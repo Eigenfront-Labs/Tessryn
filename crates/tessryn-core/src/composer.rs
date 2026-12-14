@@ -1,7 +1,6 @@
 use std::any::Any;
 use std::cell::RefCell;
-use std::cmp::Reverse;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -9,8 +8,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender};
 
+use tessryn_layout::{Constraints, FixedAdvance, Geometry, LayoutSpec, LayoutTree, TextMeasurer};
 use tessryn_reactivity::{ReactiveError, Runtime, ScopeId, Signal, Watcher};
-use tessryn_types::{Arena, NodeId};
+use tessryn_semantics::{SemanticTree, Semantics};
+use tessryn_types::{Arena, NodeId, Point, Rect, Size};
 
 use crate::clock::FrameTime;
 use crate::message::{Envelope, Sender};
@@ -134,7 +135,8 @@ pub struct FrameReport {
     pub version: u64,
     /// Content functions run.
     pub composed: usize,
-    /// Layout functions run.
+    /// Nodes measured by the layout engine. Clean nodes whose constraints didn't change
+    /// are reused and not counted.
     pub laid_out: usize,
     /// Paint functions run.
     pub painted: usize,
@@ -236,6 +238,12 @@ struct Tree {
     queued: Arc<AtomicUsize>,
     diagnostics: Vec<CoreDiagnostic>,
     report: FrameReport,
+    layout: LayoutTree,
+    viewport: Constraints,
+    text: Box<dyn TextMeasurer>,
+    /// Lazy lists and the viewport height their last composition used.
+    lazy: HashMap<NodeId, f32>,
+    root: Option<NodeId>,
 }
 
 impl Tree {
@@ -310,6 +318,11 @@ impl Composer {
             queued: Arc::default(),
             diagnostics: Vec::new(),
             report: FrameReport::default(),
+            layout: LayoutTree::new(),
+            viewport: Constraints::UNBOUNDED,
+            text: Box::new(FixedAdvance::default()),
+            lazy: HashMap::new(),
+            root: None,
         };
         let root = create_node(
             &rt,
@@ -323,6 +336,7 @@ impl Composer {
             root_scope,
             0,
         );
+        tree.root = Some(root);
         if let Some(node) = tree.nodes.get_mut(root) {
             node.content = Some(Rc::new(content));
         }
@@ -456,6 +470,61 @@ impl Composer {
         slot.output.as_ref()?.downcast_ref::<T>().cloned()
     }
 
+    /// The node's laid-out geometry from the last frame.
+    pub fn geometry(&self, node: NodeId) -> Option<Geometry> {
+        self.tree.layout.geometry(node)
+    }
+
+    /// The node's bounds in root coordinates from the last frame.
+    pub fn bounds(&self, node: NodeId) -> Option<Rect> {
+        self.tree.layout.world_bounds(node)
+    }
+
+    /// The top-most node under `point` that has semantic actions, such as a button.
+    /// Uses the same transforms and clips as drawing.
+    pub fn hit_test(&self, point: Point) -> Option<NodeId> {
+        let actionable = |n: NodeId| {
+            output_of::<Semantics>(&self.tree, n, Phase::Semantics)
+                .is_some_and(|s| !s.actions.is_empty() && !s.disabled)
+        };
+        self.tree.layout.hit_test(self.root, point, &actionable)
+    }
+
+    /// A snapshot of every node's semantics with its bounds, in document order.
+    pub fn semantic_tree(&self) -> SemanticTree {
+        let mut out = SemanticTree::new();
+        let mut stack: Vec<(NodeId, Option<usize>)> = vec![(self.root, None)];
+        while let Some((id, parent)) = stack.pop() {
+            let mut here = parent;
+            if let Some(s) = output_of::<Semantics>(&self.tree, id, Phase::Semantics) {
+                let bounds = self.bounds(id).unwrap_or_default();
+                here = Some(out.push(id, s, bounds, parent));
+            }
+            for child in self.children(id).iter().rev() {
+                stack.push((*child, here));
+            }
+        }
+        out
+    }
+
+    /// Sets the window size. The root is laid out to exactly this size.
+    pub fn set_viewport(&mut self, size: Size) -> Result<(), tessryn_layout::InvalidConstraints> {
+        let c = Constraints::tight(size)?;
+        if c != self.tree.viewport {
+            self.tree.viewport = c;
+            self.tree.layout.mark_dirty(self.root);
+            self.tree.mark(self.root, Phase::Layout);
+        }
+        Ok(())
+    }
+
+    /// Replaces the text measurer. Every node is measured again on the next frame.
+    pub fn set_text_measurer(&mut self, measurer: impl TextMeasurer + 'static) {
+        self.tree.text = Box::new(measurer);
+        self.tree.layout.invalidate_all();
+        self.tree.mark(self.root, Phase::Layout);
+    }
+
     /// Mounted nodes, including the root.
     pub fn node_count(&self) -> usize {
         self.tree.nodes.len()
@@ -498,6 +567,7 @@ fn create_node(
     if let Some(node) = tree.nodes.get_mut(id) {
         node.compose_watcher = Some(watcher);
     }
+    tree.layout.insert(id, parent);
     tree.report.mounted += 1;
     id
 }
@@ -519,6 +589,10 @@ fn unmount(rt: &Runtime, tree: &mut Tree, id: NodeId) {
     tree.pending_effects
         .retain(|(n, _)| removed.iter().all(|(r, _)| r != n));
     tree.report.unmounted += removed.len();
+    tree.layout.remove(id);
+    for (n, _) in &removed {
+        tree.lazy.remove(n);
+    }
     // The subtree's scopes are children of the top node's scope.
     if let Some((_, scope)) = removed.first() {
         let _ = rt.dispose_scope(*scope);
@@ -581,6 +655,7 @@ fn compose_node(rt: &Runtime, tree: &mut Tree, id: NodeId) {
     for leftover in old_children {
         unmount(rt, tree, leftover);
     }
+    tree.layout.set_children(id, new_children.clone());
     if let Some(node) = tree.nodes.get_mut(id) {
         node.children = new_children;
     }
@@ -602,7 +677,8 @@ fn run_work(rt: &Runtime, tree: &mut Tree, id: NodeId, phase: Phase) -> bool {
     };
     let report = &mut tree.report;
     match phase {
-        Phase::Layout => report.laid_out += 1,
+        // Layout is counted as engine measurements in `run_layout`.
+        Phase::Layout => {}
         Phase::Paint => report.painted += 1,
         Phase::Semantics => report.semantics_updated += 1,
         Phase::Compose => {}
@@ -623,31 +699,77 @@ fn run_work(rt: &Runtime, tree: &mut Tree, id: NodeId, phase: Phase) -> bool {
     changed
 }
 
-/// Children first, so a parent sees settled children. A changed size invalidates the
-/// parent's layout and the node's own paint and semantics. One depth-ordered queue means
-/// a parent waiting in the queue runs once, after all its dirty children.
+/// Evaluates dirty layout specs, then lays out the tree. Only nodes that changed, sit
+/// above a change, or get new constraints are measured. Resized nodes repaint. A lazy
+/// list whose viewport changed is recomposed and laid out again, at most twice a frame.
 fn run_layout(rt: &Runtime, tree: &mut Tree) {
-    let key = |tree: &Tree, n: NodeId| tree.nodes.get(n).map(|d| (Reverse(d.depth), n));
-    let dirty = tree.dirty.borrow_mut().take(Phase::Layout);
-    let mut queue: BTreeSet<(Reverse<u32>, NodeId)> =
-        dirty.into_iter().filter_map(|n| key(tree, n)).collect();
-    while let Some((_, node)) = queue.pop_first() {
-        if !run_work(rt, tree, node, Phase::Layout) {
-            continue;
+    for _ in 0..3 {
+        let dirty = tree.dirty.borrow_mut().take(Phase::Layout);
+        for node in alive_sorted(tree, dirty) {
+            run_work(rt, tree, node, Phase::Layout);
+            let spec = output_of::<LayoutSpec>(tree, node, Phase::Layout).unwrap_or_default();
+            tree.layout.set_spec(node, spec);
         }
-        let parent = tree.nodes.get(node).and_then(|n| n.parent);
-        if let Some(entry) = parent
-            .filter(|p| has_work(tree, *p, Phase::Layout))
-            .and_then(|p| key(tree, p))
-        {
-            queue.insert(entry);
+        let Some(root) = tree.root else { return };
+        let pass = tree.layout.layout(root, tree.viewport, tree.text.as_ref());
+        tree.report.laid_out += pass.measured;
+        for d in pass.diagnostics {
+            tree.diagnose(d.code, Some(d.node), d.message);
         }
-        for phase in [Phase::Paint, Phase::Semantics] {
-            if has_work(tree, node, phase) {
-                tree.mark(node, phase);
+        for node in &pass.resized {
+            if has_work(tree, *node, Phase::Paint) {
+                tree.mark(*node, Phase::Paint);
+            }
+        }
+        if !pass.moved.is_empty() {
+            tree.report.scene_changed = true;
+            let moved: HashSet<NodeId> = pass.moved.iter().copied().collect();
+            if semantic_nodes_moved(tree, &moved) {
+                tree.report.semantics_changed = true;
+            }
+        }
+        let stale: Vec<NodeId> = tree
+            .lazy
+            .iter()
+            .filter(|(n, used)| {
+                tree.layout
+                    .geometry(**n)
+                    .is_some_and(|g| g.size.height != **used)
+            })
+            .map(|(n, _)| *n)
+            .collect();
+        if stale.is_empty() {
+            return;
+        }
+        for node in stale {
+            if tree.nodes.contains(node) {
+                compose_node(rt, tree, node);
             }
         }
     }
+}
+
+/// Whether any node with semantics, or an ancestor of one, moved.
+fn semantic_nodes_moved(tree: &Tree, moved: &HashSet<NodeId>) -> bool {
+    tree.nodes.iter().any(|(id, n)| {
+        n.work[Phase::Semantics.work_slot().unwrap_or(2)].is_some() && {
+            let mut next = Some(id);
+            let mut hit = false;
+            while let Some(c) = next {
+                if moved.contains(&c) {
+                    hit = true;
+                    break;
+                }
+                next = tree.nodes.get(c).and_then(|d| d.parent);
+            }
+            hit
+        }
+    })
+}
+
+fn output_of<T: Clone + 'static>(tree: &Tree, node: NodeId, phase: Phase) -> Option<T> {
+    let slot = tree.nodes.get(node)?.work[phase.work_slot()?].as_ref()?;
+    slot.output.as_ref()?.downcast_ref::<T>().cloned()
 }
 
 fn run_simple_phase(rt: &Runtime, tree: &mut Tree, phase: Phase) {
@@ -696,6 +818,48 @@ impl<'a> ComposeCx<'a> {
     /// The node being composed.
     pub fn node_id(&self) -> NodeId {
         self.node
+    }
+
+    /// This node's size from the last layout, if it has been laid out.
+    pub fn last_size(&self) -> Option<Size> {
+        self.tree.layout.geometry(self.node).map(|g| g.size)
+    }
+
+    /// A vertical list of `list.count` uniform rows that mounts only the rows in view,
+    /// plus `list.overscan` rows on each side. `row` composes one row by index; rows are
+    /// keyed by `list.key`, so a row that stays in view keeps its node and state.
+    ///
+    /// The window comes from the list's size in the last layout. When that size changes,
+    /// the list is recomposed and laid out again in the same frame.
+    pub fn lazy_column(
+        &mut self,
+        list: LazyList,
+        row: impl Fn(&mut ComposeCx<'_>, usize) + 'static,
+    ) -> NodeId {
+        let list = Rc::new(list);
+        let row = Rc::new(row);
+        let for_layout = list.clone();
+        self.node("LazyColumn")
+            .layout(move |rt| {
+                let offset = rt.get(for_layout.scroll);
+                let (first, _) = for_layout.window(offset, 0.0);
+                LayoutSpec::lazy_column(for_layout.row_height, first, for_layout.count, offset)
+            })
+            .content(move |cx| {
+                let offset = cx.rt().get(list.scroll);
+                let viewport = cx.last_size().map_or(0.0, |s| s.height);
+                let node = cx.node;
+                cx.tree.lazy.insert(node, viewport);
+                let (first, end) = list.window(offset, viewport);
+                for index in first..end {
+                    let row = row.clone();
+                    cx.node("LazyRow")
+                        .key((list.key)(index))
+                        .content(move |cx| row(cx, index))
+                        .mount();
+                }
+            })
+            .mount()
     }
 
     fn data(&mut self) -> &mut NodeData {
@@ -865,9 +1029,9 @@ impl NodeBuilder<'_, '_> {
         self
     }
 
-    /// Layout work. Its reads mark only layout dirty. When its output changes, the
-    /// parent's layout and this node's paint and semantics rerun.
-    pub fn layout<T: PartialEq + 'static>(self, run: impl Fn(&Runtime) -> T + 'static) -> Self {
+    /// The node's layout: its kind and ordered modifiers. Reads here mark only layout
+    /// dirty. A node without one is a top-left box around its children.
+    pub fn layout(self, run: impl Fn(&Runtime) -> LayoutSpec + 'static) -> Self {
         self.work(Phase::Layout, run)
     }
 
@@ -876,8 +1040,9 @@ impl NodeBuilder<'_, '_> {
         self.work(Phase::Paint, run)
     }
 
-    /// Semantics work. Its reads mark only semantics dirty.
-    pub fn semantics<T: PartialEq + 'static>(self, run: impl Fn(&Runtime) -> T + 'static) -> Self {
+    /// The node's semantics for accessibility and tests. Reads here mark only
+    /// semantics dirty; bounds come from layout.
+    pub fn semantics(self, run: impl Fn(&Runtime) -> Semantics + 'static) -> Self {
         self.work(Phase::Semantics, run)
     }
 
@@ -944,8 +1109,14 @@ impl NodeBuilder<'_, '_> {
                     cx.tree.mark(id, phase);
                 }
                 None => {
-                    if let Some(node) = cx.tree.nodes.get_mut(id) {
-                        node.work[i] = None;
+                    let had = cx
+                        .tree
+                        .nodes
+                        .get_mut(id)
+                        .and_then(|n| n.work[i].take())
+                        .is_some();
+                    if had && phase == Phase::Layout {
+                        cx.tree.layout.set_spec(id, LayoutSpec::default());
                     }
                 }
             }
@@ -959,5 +1130,71 @@ impl NodeBuilder<'_, '_> {
         }
         cx.new_children.push(id);
         id
+    }
+}
+
+/// A virtualized list for [`ComposeCx::lazy_column`].
+pub struct LazyList {
+    /// Rows in the full list.
+    pub count: usize,
+    /// Height of every row.
+    pub row_height: f32,
+    /// Extra rows mounted above and below the viewport.
+    pub overscan: usize,
+    /// Distance scrolled from the top. Write it from scroll events.
+    pub scroll: Signal<f32>,
+    /// The key for a row index. Defaults to the index.
+    pub key: Rc<dyn Fn(usize) -> Key>,
+}
+
+impl LazyList {
+    /// A list keyed by index, with two rows of overscan.
+    pub fn new(count: usize, row_height: f32, scroll: Signal<f32>) -> Self {
+        Self {
+            count,
+            row_height,
+            overscan: 2,
+            scroll,
+            key: Rc::new(|i| Key::Int(i as i64)),
+        }
+    }
+
+    /// Keys rows with `key`, so state follows items when the list changes.
+    pub fn key(mut self, key: impl Fn(usize) -> Key + 'static) -> Self {
+        self.key = Rc::new(key);
+        self
+    }
+
+    /// Sets the overscan.
+    pub fn overscan(mut self, rows: usize) -> Self {
+        self.overscan = rows;
+        self
+    }
+
+    /// The rows to mount, `first..end`, for a scroll offset and viewport height.
+    fn window(&self, offset: f32, viewport: f32) -> (usize, usize) {
+        if !(self.row_height > 0.0 && self.row_height.is_finite()) || self.count == 0 {
+            return (0, 0);
+        }
+        let offset = if offset.is_finite() {
+            offset.max(0.0)
+        } else {
+            0.0
+        };
+        let top = (offset / self.row_height).floor() as usize;
+        let bottom = ((offset + viewport.max(0.0)) / self.row_height).ceil() as usize;
+        let first = top.saturating_sub(self.overscan).min(self.count);
+        let end = bottom.saturating_add(self.overscan).min(self.count);
+        (first, end.max(first))
+    }
+}
+
+impl fmt::Debug for LazyList {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LazyList")
+            .field("count", &self.count)
+            .field("row_height", &self.row_height)
+            .field("overscan", &self.overscan)
+            .finish()
     }
 }

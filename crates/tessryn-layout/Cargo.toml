@@ -1,0 +1,12 @@
+[package]
+name = "tessryn-layout"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Deterministic constraint layout for Tessryn: constraints, ordered modifiers, measurement caching and hit testing"
+
+[dependencies]
+tessryn-types = { path = "../tessryn-types" }
+
+[lints]
+workspace = true
