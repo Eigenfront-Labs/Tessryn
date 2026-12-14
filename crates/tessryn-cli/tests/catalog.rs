@@ -191,7 +191,7 @@ fn every_code_shaped_literal_uses_a_known_namespace() {
     for file in &files {
         for lit in literals(&fs::read_to_string(file).unwrap()) {
             let head = lit.split(':').next().unwrap_or_default();
-            let is_file = [".toml", ".json", ".md", ".rs", ".lock"]
+            let is_file = [".toml", ".json", ".md", ".rs", ".lock", ".wgsl"]
                 .iter()
                 .any(|ext| head.ends_with(ext));
             let shaped = head.contains('.')

@@ -1,0 +1,21 @@
+[package]
+name = "tessryn-spike-android"
+version = "0.0.0"
+edition.workspace = true
+publish = false
+description = "Android host for the B02 device spike: a NativeActivity library that runs tessryn-spike"
+
+[lib]
+name = "tessryn_spike_android"
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+tessryn-spike = { path = "../../crates/tessryn-spike" }
+winit = { version = "0.30", features = ["android-native-activity"] }
+
+# Not the workspace lints: this crate holds the one item allowed to use `unsafe`,
+# Android's entry point (ADR-0009). `deny` lets that one item opt out; every other
+# item still fails to compile with unsafe code, and tools/check-layers.mjs checks
+# that the crate has exactly the allowed number of opt-outs.
+[lints.rust]
+unsafe_code = "deny"

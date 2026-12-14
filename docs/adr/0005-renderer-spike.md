@@ -50,7 +50,19 @@ The spike must also cover surface recreation, backgrounding, resize and device l
 
 ## Evidence
 
-None yet. No device spike has run.
+**Not yet decision evidence:** these are emulator, simulator and desktop runs. Gates M1 and M4 need a real Android phone and a real iPhone. Only the wgpu with own raster path (option 3) has been built so far. No Vello option has run yet.
+
+The 2026-12-15 runs of `crates/tessryn-spike` are in `benches/spikes/renderer/`. Each run draws a 64×64 golden scene through wgpu and compares it with the CPU reference backend, within a tolerance of 2/255. Then it draws continuously while the platform suspends, resumes, resizes and rotates it.
+
+| Run | Adapter | Lifecycle | Golden scene |
+|---|---|---|---|
+| macOS 27.2.1, Apple M4 | Metal | resize | match (max diff 0.0018) |
+| iPhone 16 Pro simulator, iOS 18.6 | Metal (simulator) | background, resume, rotation | match |
+| Pixel 9 emulator, Android 15 | Vulkan on llvmpipe (software) | background, resume, rotation | match |
+
+The frame times in these files are vsync-bound simulator and emulator numbers. They aren't performance results.
+
+**wgpu version.** The spike pins wgpu 30.0.2. wgpu 31.0.1's Metal backend probes for indirect command buffers at startup and aborts on the iOS simulator ("not supported in the simulator"). Turning on `STRICT_WEBGPU_COMPLIANCE` skips the probe, but then the simulator's adapter is rejected. The fix is merged upstream in gfx-rs/wgpu#11209, with a 31.x backport open in gfx-rs/wgpu#11365. Move to wgpu 31 once a 31.0.x release includes it, and re-run `platform/ios-spike/run.sh` to confirm.
 
 ## Consequences
 

@@ -28,6 +28,18 @@ The acceptance verifier runs the requirements in `acceptance/manifest.json` and 
 cargo run -p tessryn-cli -- verify
 ```
 
+## Device spike (B02)
+
+The spike draws a golden scene through wgpu, checks it against the CPU reference, and records a report in `benches/spikes/renderer/`. Each script builds, installs, runs the app through background, resume and rotation where it can, and saves the report:
+
+```sh
+platform/macos-spike/run.sh
+platform/ios-spike/run.sh        # a booted iOS simulator
+platform/android-spike/run.sh    # the one device or emulator adb sees
+```
+
+They need `rustup target add aarch64-apple-ios-sim aarch64-linux-android`, Xcode, and the Android SDK and NDK (`tessryn doctor` checks these). Reports from emulators and simulators say `counts_as_device_evidence: false`; only a real phone's report can count toward gates M1 and M4.
+
 ## Writing tests
 
 Every change to a crate comes with tests that would fail if the change broke. Pick the kind that fits:
