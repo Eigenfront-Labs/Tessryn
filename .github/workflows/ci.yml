@@ -5,6 +5,11 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 permissions:
   contents: read
+# A new push replaces the run still going for the same branch or pull request. Runs on
+# main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   workspace:
     runs-on: ubuntu-latest

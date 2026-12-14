@@ -15,12 +15,18 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A new push to a pull request replaces its run still going. The weekly run is never
+# cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   RUSTUP_TOOLCHAIN: 1.100.1
 jobs:
   changed-lines:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +42,7 @@ jobs:
             echo "No changes under crates/, so there are no mutants to test."
             exit 0
           fi
-          cargo mutants --workspace --no-shuffle --in-diff pr.diff
+          cargo mutants --workspace --no-shuffle -j 2 --in-diff pr.diff
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -57,7 +63,7 @@ jobs:
         with:
           tool: cargo-mutants
       - name: Mutants, shard ${{ matrix.shard }} of 4
-        run: cargo mutants --workspace --no-shuffle --shard ${{ matrix.shard }}/4
+        run: cargo mutants --workspace --no-shuffle -j 2 --shard ${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
