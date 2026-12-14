@@ -7,8 +7,9 @@ name: Mutation tests
 # - Weekly and on demand: the whole workspace, in four shards.
 # Settings and the few allowed exclusions live in .cargo/mutants.toml.
 on:
+  # Every pull request, with no path filter: changed-lines is a required check, and a
+  # required check that never runs blocks the merge. It passes when no Rust changed.
   pull_request:
-    paths: ['crates/**', 'Cargo.toml', 'Cargo.lock', '.cargo/mutants.toml']
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
@@ -31,6 +32,10 @@ jobs:
       - name: Mutants in the changed lines
         run: |
           git diff "origin/${{ github.base_ref }}...HEAD" -- crates > pr.diff
+          if [ ! -s pr.diff ]; then
+            echo "No changes under crates/, so there are no mutants to test."
+            exit 0
+          fi
           cargo mutants --workspace --no-shuffle --in-diff pr.diff
       - uses: actions/upload-artifact@v4
         if: always()
