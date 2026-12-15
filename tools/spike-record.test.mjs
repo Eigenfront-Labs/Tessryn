@@ -16,6 +16,8 @@ test("bad kinds, missing fields and foreign reports are refused", () => {
   assert.throws(() => record({ ...base, kind: "phone" }), /--kind/);
   assert.throws(() => record({ ...base, os: undefined }), /required/);
   assert.throws(() => record({ ...base, report: { report_version: "9" } }), /tessryn-spike report/);
+  assert.equal(record({ ...base, report: { report_version: "0.2" } }).report.report_version, "0.2");
+  assert.equal(record({ ...base, report: { report_version: "0.3" } }).report.report_version, "0.3");
 });
 
 test("versions come from the lock file's exact package entry", () => {

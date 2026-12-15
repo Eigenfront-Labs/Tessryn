@@ -30,12 +30,30 @@ cargo run -p tessryn-cli -- verify
 
 ## Device spike (B02)
 
-The spike draws a golden scene through wgpu, checks it against the CPU reference, and records a report in `benches/spikes/renderer/`. Each script builds, installs, runs the app through background, resume and rotation where it can, and saves the report:
+The spike draws with one renderer per run: `vello_gpu` (the default), `vello` (Vello's compute renderer) or `rects` (the spike's own rectangle path). It checks the renderer against the CPU reference offscreen, times it, then draws every window frame with it through background, resume and rotation where the platform allows. Each script builds, installs, runs the app and saves one report per renderer in `benches/spikes/renderer/`:
 
 ```sh
 platform/macos-spike/run.sh
 platform/ios-spike/run.sh        # a booted iOS simulator
 platform/android-spike/run.sh    # the one device or emulator adb sees
+SPIKE_RENDERER=vello platform/macos-spike/run.sh
+```
+
+The hard-core renderer test (ADR-0005) plays 12 animated, full-screen stress scenes, 3 seconds of drawing each, with `cpu` (Tessryn's CPU renderer, no Vello) or `vello_gpu`, and the phone scripts wait for the suite before backgrounding. `node tools/spike-stress-report.mjs --pdf` turns that day's reports into `benches/spikes/renderer/stress-report/report.pdf`; `SPIKE_SNAPSHOTS` makes the macOS run write the pictures it uses (as BMP: convert them to PNG with `sips -s format png -Z 512` into `stress-report/pictures/`):
+
+```sh
+SPIKE_SUITE=stress SPIKE_RENDERER=vello_gpu SPIKE_SNAPSHOTS=/tmp/snaps platform/macos-spike/run.sh
+SPIKE_SUITE=stress SPIKE_RENDERER=cpu platform/ios-spike/run.sh
+node tools/spike-stress-report.mjs --pdf
+```
+
+If adb lists the same phone twice (wireless debugging can show it by IP and by name), pick one with `ANDROID_SERIAL=<serial from adb devices> platform/android-spike/run.sh`.
+
+The framework comparison plays the same 12 scenes in Flutter, bare React Native (Views) and Expo (Skia) apps under `benches/comparison/`, so Tessryn's `vello_gpu` stress runs can be compared with them. `benches/comparison/shared/stress.ts` is the scene code for both JavaScript apps (copy it in with `node benches/comparison/shared/sync.mjs`; `--check` fails if a copy is stale), and `flutter/lib/` is its Dart port. Each run builds, installs and launches an app, reads its report back from the device log and records it in `benches/comparison/results/`; `tools/compare-report.mjs` turns that day's runs into `benches/comparison/report/report.pdf`. The apps need Flutter, Bun, CocoaPods, Xcode and the Android SDK; React Native and Expo run on Android and the iOS simulator, Flutter also on the Mac:
+
+```sh
+benches/comparison/run.sh flutter|react-native|expo android|ios-sim|mac [--no-build]
+node tools/compare-report.mjs --pdf
 ```
 
 They need `rustup target add aarch64-apple-ios-sim aarch64-linux-android`, Xcode, and the Android SDK and NDK (`tessryn doctor` checks these). Reports from emulators and simulators say `counts_as_device_evidence: false`; only a real phone's report can count toward gates M1 and M4.
@@ -60,7 +78,7 @@ Some rules:
 
 CI enforces this in three ways:
 
-- **Coverage.** The `coverage` job fails if total line coverage falls below the floor in `.github/workflows/ci.yml`. Check locally with `cargo llvm-cov --workspace --summary-only` (install with `cargo install cargo-llvm-cov` and `rustup component add llvm-tools-preview`).
+- **Coverage.** The `coverage` job fails if total line coverage falls below the floor in `.github/workflows/ci.yml`. The B02 spike's window and GPU files (`app.rs`, `gpu.rs`, `vello_gpu.rs`, `strips_gpu.rs`, `cpu_gpu.rs`) are left out, since they need a real window and GPU and the device scripts test them. Check locally with `cargo llvm-cov --workspace --summary-only --ignore-filename-regex 'tessryn-spike/src/(app|gpu|vello_gpu|strips_gpu|cpu_gpu)\.rs$'` (install with `cargo install cargo-llvm-cov` and `rustup component add llvm-tools-preview`).
 - **Mutation tests.** On a pull request, [cargo-mutants](https://mutants.rs) changes each line you touched (flips a comparison, returns a default) and fails if no test notices. Check locally with `git diff origin/main -- crates > pr.diff && cargo mutants --workspace --in-diff pr.diff`. A full run of the workspace happens weekly. Exclusions in `.cargo/mutants.toml` need a written reason.
 - **Dependencies.** The `dependencies` job runs `cargo deny check` against `deny.toml`: permissive licences only, crates.io only, no known security advisories. Changing `deny.toml` is a policy change; explain it in the pull request.
 

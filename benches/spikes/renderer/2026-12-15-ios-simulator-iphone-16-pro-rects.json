@@ -1,0 +1,97 @@
+{
+  "spike": "B02",
+  "date": "2026-12-15",
+  "kind": "simulator",
+  "counts_as_device_evidence": false,
+  "device": {
+    "name": "iPhone 16 Pro",
+    "os": "iOS 18.6"
+  },
+  "steps": [
+    "launch: rects checks, then run (20 s)",
+    "open Settings: background",
+    "relaunch: resume, run 5 s"
+  ],
+  "build": {
+    "source_revision": "e8d92be11e07aedda1decb6ad2c58d98e570fd95",
+    "source_dirty": true,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wgpu": "30.0.2",
+    "winit": "0.30.13"
+  },
+  "report": {
+    "report_version": "0.2",
+    "platform": "ios",
+    "elapsed_s": 27.753898792,
+    "adapter": {
+      "name": "Apple iOS simulator GPU",
+      "backend": "Metal",
+      "device_type": "DiscreteGpu",
+      "driver": ""
+    },
+    "surface": {
+      "format": "Bgra8Unorm",
+      "present_mode": "Fifo",
+      "width": 1206,
+      "height": 2622
+    },
+    "lifecycle": {
+      "resumed": 2,
+      "suspended": 1,
+      "resized": 3,
+      "surfaces_created": 2,
+      "frames_skipped": 0
+    },
+    "frames": {
+      "frames": 1428,
+      "intervals": 1426,
+      "p50_ms": 16.665459000000002,
+      "p95_ms": 16.722334,
+      "p99_ms": 16.782334,
+      "max_ms": 16.92525
+    },
+    "correctness": {
+      "width": 64,
+      "height": 64,
+      "max_difference": 0.001768589,
+      "tolerance": 0.007843138,
+      "pass": true
+    },
+    "renderers": [
+      {
+        "name": "rects",
+        "available": true,
+        "golden": {
+          "width": 64,
+          "height": 64,
+          "max_difference": 0.001768589,
+          "tolerance": 0.007843138,
+          "pass": true
+        },
+        "features": null,
+        "unsupported": "the spike's rectangle path can't draw a rounded, gradient, stroke or image drawing",
+        "offscreen": [
+          {
+            "scene": "frame",
+            "width": 1024,
+            "height": 1024,
+            "runs": 30,
+            "p50_ms": 0.715083,
+            "p95_ms": 1.612209,
+            "max_ms": 2.508625
+          }
+        ],
+        "frames": {
+          "frames": 1428,
+          "intervals": 1426,
+          "p50_ms": 16.665459000000002,
+          "p95_ms": 16.722334,
+          "p99_ms": 16.782334,
+          "max_ms": 16.92525
+        },
+        "errors": []
+      }
+    ],
+    "errors": []
+  }
+}

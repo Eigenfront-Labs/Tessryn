@@ -59,10 +59,20 @@ fn the_report_serializes_with_its_version_and_platform() {
         },
         frames: FrameTimes::default().summary(),
         correctness: None,
+        renderers: vec![RendererReport::new("vello")],
+        stress: None,
         errors: vec!["boom".into()],
     };
     let json: serde_json::Value = serde_json::to_value(&report).unwrap();
-    assert_eq!(json["report_version"], "0.1");
+    assert_eq!(json["report_version"], "0.3");
+    assert!(json["stress"].is_null());
+    let r = &json["renderers"][0];
+    assert_eq!(
+        (&r["name"], &r["available"]),
+        (&"vello".into(), &false.into())
+    );
+    assert_eq!(r["frames"]["frames"], 0);
+    assert!(r["golden"].is_null() && r["offscreen"].as_array().unwrap().is_empty());
     assert_eq!(json["lifecycle"]["resumed"], 1);
     assert_eq!(json["errors"][0], "boom");
     assert_eq!(json["platform"], platform());
@@ -70,4 +80,56 @@ fn the_report_serializes_with_its_version_and_platform() {
         assert_eq!(platform(), "macos");
     }
     assert!(["macos", "ios", "android", "other"].contains(&platform()));
+}
+
+#[test]
+fn work_summaries_use_nearest_rank() {
+    let w = work_summary(&[4.0, 1.0, 3.0, 2.0]);
+    assert_eq!(w.samples, 4);
+    assert_eq!(
+        (w.p50_ms, w.p95_ms, w.max_ms),
+        (Some(2.0), Some(4.0), Some(4.0))
+    );
+    let e = work_summary(&[]);
+    assert_eq!((e.samples, e.p50_ms, e.max_ms), (0, None, None));
+}
+
+#[test]
+fn stress_reports_serialize_every_scene() {
+    let scene = SceneReport {
+        name: "shapes-500",
+        available: true,
+        frames: FrameTimes::default().summary(),
+        fps: Some(60.0),
+        dropped: 2,
+        work: work_summary(&[1.0]),
+        redrawn: Some(0.25),
+        pauses: 1,
+        offscreen: None,
+        correctness: None,
+        errors: vec![],
+    };
+    let r = StressReport {
+        renderer: "cpu",
+        scene_seconds: 3.0,
+        refresh_hz: Some(120.0),
+        scale: 2.0,
+        width: 800,
+        height: 600,
+        check_size: (512, 1024),
+        completed: true,
+        scenes: vec![scene],
+    };
+    let json = serde_json::to_value(&r).unwrap();
+    assert_eq!(json["renderer"], "cpu");
+    assert_eq!(json["completed"], true);
+    assert_eq!(json["check_size"][1], 1024);
+    let s = &json["scenes"][0];
+    assert_eq!(
+        (&s["name"], &s["dropped"], &s["redrawn"]),
+        (&"shapes-500".into(), &2.into(), &0.25.into())
+    );
+    assert_eq!(s["work"]["p50_ms"], 1.0);
+    assert_eq!(s["pauses"], 1);
+    assert!(s["offscreen"].is_null());
 }

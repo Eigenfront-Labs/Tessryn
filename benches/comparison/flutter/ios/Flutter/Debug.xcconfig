@@ -1,0 +1,5 @@
+#include "Generated.xcconfig"
+
+// Xcode 27's lipo takes one architecture after -verify_arch, but Flutter 3.44 passes
+// "arm64 x86_64" for a universal simulator build. Apple-silicon Macs only need arm64.
+ARCHS[sdk=iphonesimulator*] = arm64

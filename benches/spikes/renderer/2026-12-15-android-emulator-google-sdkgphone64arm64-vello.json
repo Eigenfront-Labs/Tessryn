@@ -1,0 +1,85 @@
+{
+  "spike": "B02",
+  "date": "2026-12-15",
+  "kind": "emulator",
+  "counts_as_device_evidence": false,
+  "device": {
+    "name": "Google sdk_gphone64_arm64",
+    "os": "Android 15 (API 35, arm64-v8a)"
+  },
+  "steps": [
+    "launch: vello checks, then run (25 s)",
+    "home button: background",
+    "relaunch: resume, run 4 s",
+    "rotate to landscape, run 4 s",
+    "rotate to portrait, run 4 s"
+  ],
+  "build": {
+    "source_revision": "e8d92be11e07aedda1decb6ad2c58d98e570fd95",
+    "source_dirty": true,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wgpu": "30.0.2",
+    "winit": "0.30.13"
+  },
+  "report": {
+    "report_version": "0.2",
+    "platform": "android",
+    "elapsed_s": 39.185845269,
+    "adapter": {
+      "name": "llvmpipe (LLVM 21.1.4, 128 bits)",
+      "backend": "Vulkan",
+      "device_type": "Cpu",
+      "driver": "llvmpipe Mesa 26.0.0-devel (git-3fc652a060) (LLVM 21.1.4)"
+    },
+    "surface": {
+      "format": "Rgba8Unorm",
+      "present_mode": "Fifo",
+      "width": 1080,
+      "height": 2424
+    },
+    "lifecycle": {
+      "resumed": 2,
+      "suspended": 1,
+      "resized": 4,
+      "surfaces_created": 2,
+      "frames_skipped": 0
+    },
+    "frames": {
+      "frames": 2164,
+      "intervals": 2162,
+      "p50_ms": 16.673167,
+      "p95_ms": 17.453540999999998,
+      "p99_ms": 18.510042000000002,
+      "max_ms": 27.833125
+    },
+    "correctness": {
+      "width": 64,
+      "height": 64,
+      "max_difference": 0.001768589,
+      "tolerance": 0.007843138,
+      "pass": true
+    },
+    "renderers": [
+      {
+        "name": "vello",
+        "available": false,
+        "golden": null,
+        "features": null,
+        "unsupported": null,
+        "offscreen": [],
+        "frames": {
+          "frames": 0,
+          "intervals": 0,
+          "p50_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "max_ms": null
+        },
+        "errors": [
+          "Vello needs DownlevelFlags(SHADER_F16_IN_F32), which this device doesn't support"
+        ]
+      }
+    ],
+    "errors": []
+  }
+}

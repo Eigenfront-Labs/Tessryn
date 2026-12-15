@@ -49,21 +49,27 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RUSTUP_TOOLCHAIN: 1.100.1
+      COVERAGE_IGNORE: 'tessryn-spike/src/(app|gpu|vello_gpu|strips_gpu|cpu_gpu)\.rs$'
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.100.1 --profile minimal --component llvm-tools-preview
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov
+      # The B02 spike's window, surface and GPU files need a real window and GPU, which
+      # CI doesn't have; the platform run scripts test them on devices. They're left
+      # out of the figure for the same reason .cargo/mutants.toml excludes them.
       - name: Tests with coverage
-        run: cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info --fail-under-lines 88
+        run: >-
+          cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info
+          --ignore-filename-regex "$COVERAGE_IGNORE" --fail-under-lines 88
       - name: Coverage summary
         if: always()
         run: |
           {
             echo '### Line coverage'
             echo '```'
-            cargo llvm-cov report --summary-only
+            cargo llvm-cov report --summary-only --ignore-filename-regex "$COVERAGE_IGNORE"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

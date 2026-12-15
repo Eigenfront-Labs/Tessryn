@@ -1,0 +1,300 @@
+{
+  "comparison": "B02 framework comparison",
+  "date": "2026-12-15",
+  "framework": "flutter",
+  "version": "3.44.0",
+  "versions": {},
+  "renderer": "CustomPainter (Impeller on iOS and Android, Skia on macOS unless Impeller is enabled)",
+  "timing": "Ticker intervals on the UI thread; work is recording the picture in paint()",
+  "build": "debug",
+  "kind": "simulator",
+  "counts_as_device_evidence": false,
+  "target": "ios-sim",
+  "device": {
+    "name": "iPhone 16 Pro",
+    "os": "iOS 18.6",
+    "adapter": null
+  },
+  "width": 402,
+  "height": 874,
+  "scale": 3,
+  "refresh_hz": 60,
+  "scenes": [
+    {
+      "name": "shapes-500",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 181,
+        "intervals": 180,
+        "p50_ms": 16.667,
+        "p95_ms": 16.669,
+        "p99_ms": 16.675,
+        "max_ms": 16.677
+      },
+      "fps": 60.333333333333336,
+      "dropped": 0,
+      "work": {
+        "samples": 181,
+        "p50_ms": 0.698,
+        "p95_ms": 1.102,
+        "max_ms": 5.49
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "shapes-2000",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 181,
+        "intervals": 180,
+        "p50_ms": 16.667,
+        "p95_ms": 16.669,
+        "p99_ms": 16.674,
+        "max_ms": 16.675
+      },
+      "fps": 60.333333333333336,
+      "dropped": 0,
+      "work": {
+        "samples": 181,
+        "p50_ms": 1.272,
+        "p95_ms": 2.069,
+        "max_ms": 7.348
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "shapes-5000",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 179,
+        "intervals": 178,
+        "p50_ms": 16.667,
+        "p95_ms": 16.667,
+        "p99_ms": 16.669,
+        "max_ms": 16.669
+      },
+      "fps": 59.666666666666664,
+      "dropped": 0,
+      "work": {
+        "samples": 179,
+        "p50_ms": 2.623,
+        "p95_ms": 3.028,
+        "max_ms": 4.822
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "transparency",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 177,
+        "intervals": 176,
+        "p50_ms": 16.667,
+        "p95_ms": 16.669,
+        "p99_ms": 16.678,
+        "max_ms": 66.668
+      },
+      "fps": 59,
+      "dropped": 1,
+      "work": {
+        "samples": 177,
+        "p50_ms": 0.408,
+        "p95_ms": 0.581,
+        "max_ms": 0.77
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "gradients",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.667,
+        "p95_ms": 16.669,
+        "p99_ms": 16.671,
+        "max_ms": 16.673
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 0.984,
+        "p95_ms": 1.633,
+        "max_ms": 5.624
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "strokes",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.667,
+        "p95_ms": 16.668,
+        "p99_ms": 16.669,
+        "max_ms": 16.67
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 0.464,
+        "p95_ms": 0.91,
+        "max_ms": 2.969
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "clip-transform",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.667,
+        "p95_ms": 16.669,
+        "p99_ms": 16.67,
+        "max_ms": 16.674
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 0.603,
+        "p95_ms": 1.265,
+        "max_ms": 1.525
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "images",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.667,
+        "p95_ms": 16.669,
+        "p99_ms": 16.671,
+        "max_ms": 16.677
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 0.149,
+        "p95_ms": 0.354,
+        "max_ms": 1.985
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "change-two-objects",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.667,
+        "p95_ms": 16.668,
+        "p99_ms": 16.669,
+        "max_ms": 16.669
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 1.465,
+        "p95_ms": 1.895,
+        "max_ms": 2.484
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "change-full-screen",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.667,
+        "p95_ms": 16.668,
+        "p99_ms": 16.669,
+        "max_ms": 16.673
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 1.02,
+        "p95_ms": 1.619,
+        "max_ms": 1.749
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "change-everything",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.667,
+        "p95_ms": 16.669,
+        "p99_ms": 16.671,
+        "max_ms": 16.672
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 1.332,
+        "p95_ms": 1.728,
+        "max_ms": 2.06
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "vello-gpu-extras",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.667,
+        "p95_ms": 16.668,
+        "p99_ms": 16.671,
+        "max_ms": 16.677
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 0.282,
+        "p95_ms": 0.367,
+        "max_ms": 2.473
+      },
+      "pauses": 0,
+      "errors": []
+    }
+  ]
+}

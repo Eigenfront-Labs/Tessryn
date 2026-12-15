@@ -13,12 +13,27 @@ exclude_globs = [
     "crates/tessryn-spike/src/main.rs",
     "crates/tessryn-spike/src/app.rs",
     "crates/tessryn-spike/src/gpu.rs",
+    "crates/tessryn-spike/src/vello_gpu.rs",
+    "crates/tessryn-spike/src/strips_gpu.rs",
+    "crates/tessryn-spike/src/cpu_gpu.rs",
     "platform/android-spike/**",
 ]
 
 # Mutants no test can reasonably kill. Each needs a reason; don't add one to hide a
 # real gap.
 exclude_re = [
+    # A pixel exactly at the f32 tolerance (2/255) can't be built reliably: the
+    # difference of two byte-derived floats rarely equals it to the last bit.
+    'replace > with >= in compare',
+    # Only differs when elapsed time equals the budget to the nanosecond.
+    'replace < with <= in time_runs',
+    # The checker's colour depends only on the parity of column + row: these keep
+    # it (i % 4 has the parity of i + 4, and a - b the parity of a + b).
+    'replace \+ with - in feature_scene',
+    'replace % with \+ in feature_scene',
+    # The generation fills the high 32 bits and the index the low 32, so | and ^
+    # give the same handle.
+    'replace \| with \^ in texture_id',
     # Only differs once an arena holds u32::MAX slots (16 GiB of IDs).
     'replace < with <= in Arena<T, I>::insert',
     # Only differs for a determinant of exactly f32::EPSILON.
@@ -38,6 +53,11 @@ exclude_re = [
     # means no weighted children and the weighted loop does nothing; and with one child
     # the space-between gap is only added after the last child, where nothing reads it.
     'replace > with >= in LayoutTree::linear',
+    # The B02 stress scenes. A negative time and time 0 both start at scene 0 (a
+    # negative index saturates to 0), so `<` against 0.0 can't be told from `<=` or
+    # `==`; and a seeded random value is never exactly 0.4.
+    'replace < with (<=|==) in scene_at',
+    'replace < with <= in shapes',
     # The list is empty until B10 adds the public widgets; remove this line then.
     'replace public_components -> Vec<fn\(\)-> ComponentDescriptor> with vec!\[\]',
     # SHA-256's choose XORs two terms that never share a set bit, so `|` gives the same

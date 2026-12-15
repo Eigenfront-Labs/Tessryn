@@ -14,6 +14,7 @@ const GOLDEN_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 /// A device and the spike's pipelines.
 pub struct Gpu {
+    offscreen: Option<((u32, u32), wgpu::Texture, wgpu::TextureView)>,
     /// The adapter in use.
     pub adapter: wgpu::Adapter,
     /// The device.
@@ -64,8 +65,9 @@ impl Gpu {
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 label: Some("tessryn-spike"),
-                required_limits: wgpu::Limits::downlevel_webgl2_defaults()
-                    .using_resolution(adapter.limits()),
+                // Everything the adapter offers: Vello's compute stages need storage
+                // buffers that the WebGL2 defaults don't include.
+                required_limits: adapter.limits(),
                 ..Default::default()
             })
             .await
@@ -100,6 +102,7 @@ impl Gpu {
             layout,
             bind_layout,
             pipelines: HashMap::new(),
+            offscreen: None,
         })
     }
 
@@ -232,6 +235,52 @@ impl Gpu {
 
     /// Draws the golden scene offscreen, reads it back and compares it with the CPU
     /// reference renderer.
+    /// Draws `rects` offscreen at `size` and waits for the GPU to finish: one timed
+    /// run of the rectangle path.
+    pub fn draw_and_wait(
+        &mut self,
+        target: &Target,
+        rects: &[RectInstance],
+        size: (u32, u32),
+    ) -> Result<(), String> {
+        if self.offscreen.as_ref().is_none_or(|o| o.0 != size) {
+            let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("offscreen"),
+                size: wgpu::Extent3d {
+                    width: size.0,
+                    height: size.1,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: GOLDEN_FORMAT,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            });
+            let view = texture.create_view(&Default::default());
+            self.offscreen = Some((size, texture, view));
+        }
+        let view = self.offscreen.as_ref().expect("created above").2.clone();
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        self.draw(
+            &mut encoder,
+            target,
+            Output {
+                view: &view,
+                format: GOLDEN_FORMAT,
+                size,
+            },
+            wgpu::Color::TRANSPARENT,
+            rects,
+        );
+        self.queue.submit([encoder.finish()]);
+        self.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map(|_| ())
+            .map_err(|e| format!("waiting for the rectangle path failed: {e}"))
+    }
+
     pub fn check_golden(&mut self) -> Result<Correctness, String> {
         let scene = golden::scene();
         let rects = golden::rects(&scene).map_err(|e| e.to_string())?;

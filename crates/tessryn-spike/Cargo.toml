@@ -19,6 +19,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # 30, not 31: wgpu 31.0.1 aborts on the iOS simulator; fixed upstream in gfx-rs/wgpu#11209, backport pending (ADR-0005).
 wgpu = "30"
+# The Vello compute renderer (ADR-0005 option 2); 0.12 is built on wgpu 30.
+vello = "0.12"
+# Vello's sparse-strips renderer (no compute shaders), the third ADR-0005 candidate.
+vello_gpu = "0.5"
 winit = "0.30"
 pollster = "0.4"
 
