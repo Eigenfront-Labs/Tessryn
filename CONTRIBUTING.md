@@ -78,7 +78,7 @@ Some rules:
 
 CI enforces this in three ways:
 
-- **Coverage.** The `coverage` job fails if total line coverage falls below the floor in `.github/workflows/ci.yml`. Check locally with `cargo llvm-cov --workspace --summary-only` (install with `cargo install cargo-llvm-cov` and `rustup component add llvm-tools-preview`).
+- **Coverage.** The `coverage` job fails if total line coverage falls below the floor in `.github/workflows/ci.yml`. The B02 spike's window and GPU files (`app.rs`, `gpu.rs`, `vello_gpu.rs`, `strips_gpu.rs`, `cpu_gpu.rs`) are left out, since they need a real window and GPU and the device scripts test them. Check locally with `cargo llvm-cov --workspace --summary-only --ignore-filename-regex 'tessryn-spike/src/(app|gpu|vello_gpu|strips_gpu|cpu_gpu)\.rs$'` (install with `cargo install cargo-llvm-cov` and `rustup component add llvm-tools-preview`).
 - **Mutation tests.** On a pull request, [cargo-mutants](https://mutants.rs) changes each line you touched (flips a comparison, returns a default) and fails if no test notices. Check locally with `git diff origin/main -- crates > pr.diff && cargo mutants --workspace --in-diff pr.diff`. A full run of the workspace happens weekly. Exclusions in `.cargo/mutants.toml` need a written reason.
 - **Dependencies.** The `dependencies` job runs `cargo deny check` against `deny.toml`: permissive licences only, crates.io only, no known security advisories. Changing `deny.toml` is a policy change; explain it in the pull request.
 
