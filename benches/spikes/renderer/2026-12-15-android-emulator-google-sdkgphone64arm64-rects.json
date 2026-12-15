@@ -1,0 +1,99 @@
+{
+  "spike": "B02",
+  "date": "2026-12-15",
+  "kind": "emulator",
+  "counts_as_device_evidence": false,
+  "device": {
+    "name": "Google sdk_gphone64_arm64",
+    "os": "Android 15 (API 35, arm64-v8a)"
+  },
+  "steps": [
+    "launch: rects checks, then run (25 s)",
+    "home button: background",
+    "relaunch: resume, run 4 s",
+    "rotate to landscape, run 4 s",
+    "rotate to portrait, run 4 s"
+  ],
+  "build": {
+    "source_revision": "e8d92be11e07aedda1decb6ad2c58d98e570fd95",
+    "source_dirty": true,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wgpu": "30.0.2",
+    "winit": "0.30.13"
+  },
+  "report": {
+    "report_version": "0.2",
+    "platform": "android",
+    "elapsed_s": 38.919466226,
+    "adapter": {
+      "name": "llvmpipe (LLVM 21.1.4, 128 bits)",
+      "backend": "Vulkan",
+      "device_type": "Cpu",
+      "driver": "llvmpipe Mesa 26.0.0-devel (git-3fc652a060) (LLVM 21.1.4)"
+    },
+    "surface": {
+      "format": "Rgba8Unorm",
+      "present_mode": "Fifo",
+      "width": 1080,
+      "height": 2424
+    },
+    "lifecycle": {
+      "resumed": 2,
+      "suspended": 1,
+      "resized": 4,
+      "surfaces_created": 2,
+      "frames_skipped": 0
+    },
+    "frames": {
+      "frames": 2134,
+      "intervals": 2132,
+      "p50_ms": 16.663959,
+      "p95_ms": 17.459625,
+      "p99_ms": 19.137708,
+      "max_ms": 29.219583
+    },
+    "correctness": {
+      "width": 64,
+      "height": 64,
+      "max_difference": 0.001768589,
+      "tolerance": 0.007843138,
+      "pass": true
+    },
+    "renderers": [
+      {
+        "name": "rects",
+        "available": true,
+        "golden": {
+          "width": 64,
+          "height": 64,
+          "max_difference": 0.001768589,
+          "tolerance": 0.007843138,
+          "pass": true
+        },
+        "features": null,
+        "unsupported": "the spike's rectangle path can't draw a rounded, gradient, stroke or image drawing",
+        "offscreen": [
+          {
+            "scene": "frame",
+            "width": 1024,
+            "height": 1024,
+            "runs": 30,
+            "p50_ms": 1.899708,
+            "p95_ms": 3.549917,
+            "max_ms": 7.140790999999999
+          }
+        ],
+        "frames": {
+          "frames": 2134,
+          "intervals": 2132,
+          "p50_ms": 16.663959,
+          "p95_ms": 17.459625,
+          "p99_ms": 19.137708,
+          "max_ms": 29.219583
+        },
+        "errors": []
+      }
+    ],
+    "errors": []
+  }
+}

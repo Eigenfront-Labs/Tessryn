@@ -1,0 +1,119 @@
+{
+  "spike": "B02",
+  "date": "2026-12-15",
+  "kind": "device",
+  "counts_as_device_evidence": true,
+  "device": {
+    "name": "samsung SM-A525F",
+    "os": "Android 14 (API 34, arm64-v8a)"
+  },
+  "steps": [
+    "launch: vello_gpu checks, then run (25 s)",
+    "home button: background",
+    "relaunch: resume, run 4 s",
+    "rotate to landscape, run 4 s",
+    "rotate to portrait, run 4 s"
+  ],
+  "build": {
+    "source_revision": "e8d92be11e07aedda1decb6ad2c58d98e570fd95",
+    "source_dirty": true,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wgpu": "30.0.2",
+    "winit": "0.30.13"
+  },
+  "report": {
+    "report_version": "0.3",
+    "platform": "android",
+    "elapsed_s": 40.586354411,
+    "adapter": {
+      "name": "Adreno (TM) 618",
+      "backend": "Vulkan",
+      "device_type": "IntegratedGpu",
+      "driver": "Qualcomm Technologies Inc. Adreno Vulkan Driver Driver Build: e1ac91e, I2b3b5fbd00, 1605635143\nDate: 11/17/20\nCompiler Version: EV031.32.02.06\nDriver Branch:"
+    },
+    "surface": {
+      "format": "Rgba8Unorm",
+      "present_mode": "Fifo",
+      "width": 1080,
+      "height": 2400
+    },
+    "lifecycle": {
+      "resumed": 2,
+      "suspended": 1,
+      "resized": 4,
+      "surfaces_created": 2,
+      "frames_skipped": 0
+    },
+    "frames": {
+      "frames": 2108,
+      "intervals": 2106,
+      "p50_ms": 16.629218,
+      "p95_ms": 18.844687999999998,
+      "p99_ms": 20.808907,
+      "max_ms": 51.366561999999995
+    },
+    "correctness": {
+      "width": 64,
+      "height": 64,
+      "max_difference": 0.001768589,
+      "tolerance": 0.007843138,
+      "pass": true
+    },
+    "renderers": [
+      {
+        "name": "vello_gpu",
+        "available": true,
+        "golden": {
+          "width": 64,
+          "height": 64,
+          "max_difference": 0.001768589,
+          "tolerance": 0.007843138,
+          "pass": true
+        },
+        "features": {
+          "width": 128,
+          "height": 128,
+          "max_difference": 0.27352944,
+          "mean_difference": 0.0011242892,
+          "pixels_over_tolerance": 367,
+          "interior_pixels_over_tolerance": 0,
+          "interior_max_difference": 0.001960814,
+          "pixels": 16384,
+          "tolerance": 0.007843138
+        },
+        "unsupported": null,
+        "offscreen": [
+          {
+            "scene": "frame",
+            "width": 1024,
+            "height": 1024,
+            "runs": 30,
+            "p50_ms": 10.571093,
+            "p95_ms": 12.156563,
+            "max_ms": 13.334532
+          },
+          {
+            "scene": "features",
+            "width": 1024,
+            "height": 1024,
+            "runs": 30,
+            "p50_ms": 17.442238999999997,
+            "p95_ms": 19.782812,
+            "max_ms": 19.915886
+          }
+        ],
+        "frames": {
+          "frames": 2108,
+          "intervals": 2106,
+          "p50_ms": 16.629218,
+          "p95_ms": 18.844687999999998,
+          "p99_ms": 20.808907,
+          "max_ms": 51.366561999999995
+        },
+        "errors": []
+      }
+    ],
+    "stress": null,
+    "errors": []
+  }
+}

@@ -26,8 +26,8 @@ export function lockedVersion(lock, name) {
 export function record({ kind, device, os, steps, report, date, build }) {
   if (!KINDS.includes(kind)) throw new Error(`--kind must be one of ${KINDS.join(", ")}`);
   if (!device || !os) throw new Error("--device and --os are required");
-  if (!report || typeof report !== "object" || report.report_version !== "0.1") {
-    throw new Error("the report isn't a tessryn-spike report (report_version 0.1)");
+  if (!report || typeof report !== "object" || !["0.1", "0.2", "0.3"].includes(report.report_version)) {
+    throw new Error("the report isn't a tessryn-spike report (report_version 0.1, 0.2 or 0.3)");
   }
   return {
     spike: "B02",

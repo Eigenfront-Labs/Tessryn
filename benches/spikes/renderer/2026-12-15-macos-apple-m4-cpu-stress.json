@@ -1,0 +1,485 @@
+{
+  "spike": "B02",
+  "date": "2026-12-15",
+  "kind": "desktop",
+  "counts_as_device_evidence": false,
+  "device": {
+    "name": "Apple M4 Mac",
+    "os": "macOS 27.2.1"
+  },
+  "steps": [
+    "launch: offscreen stress checks, then every scene 3 s",
+    "resize the window to 3/4, run 6 s"
+  ],
+  "build": {
+    "source_revision": "e8d92be11e07aedda1decb6ad2c58d98e570fd95",
+    "source_dirty": true,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wgpu": "30.0.2",
+    "winit": "0.30.13"
+  },
+  "report": {
+    "report_version": "0.3",
+    "platform": "macos",
+    "elapsed_s": 62.96428275,
+    "adapter": {
+      "name": "Apple M4",
+      "backend": "Metal",
+      "device_type": "IntegratedGpu",
+      "driver": ""
+    },
+    "surface": {
+      "format": "Bgra8Unorm",
+      "present_mode": "Fifo",
+      "width": 1200,
+      "height": 900
+    },
+    "lifecycle": {
+      "resumed": 1,
+      "suspended": 0,
+      "resized": 3,
+      "surfaces_created": 1,
+      "frames_skipped": 1
+    },
+    "frames": {
+      "frames": 484,
+      "intervals": 483,
+      "p50_ms": 20.564249999999998,
+      "p95_ms": 254.22675,
+      "p99_ms": 496.011875,
+      "max_ms": 502.68566699999997
+    },
+    "correctness": {
+      "width": 64,
+      "height": 64,
+      "max_difference": 0.001768589,
+      "tolerance": 0.007843138,
+      "pass": true
+    },
+    "renderers": [
+      {
+        "name": "cpu",
+        "available": true,
+        "golden": null,
+        "features": null,
+        "unsupported": null,
+        "offscreen": [],
+        "frames": {
+          "frames": 484,
+          "intervals": 483,
+          "p50_ms": 20.564249999999998,
+          "p95_ms": 254.22675,
+          "p99_ms": 496.011875,
+          "max_ms": 502.68566699999997
+        },
+        "errors": []
+      }
+    ],
+    "stress": {
+      "renderer": "cpu",
+      "scene_seconds": 3,
+      "refresh_hz": 120,
+      "scale": 2,
+      "width": 1600,
+      "height": 1200,
+      "check_size": [
+        512,
+        1024
+      ],
+      "completed": true,
+      "scenes": [
+        {
+          "name": "shapes-500",
+          "available": true,
+          "frames": {
+            "frames": 32,
+            "intervals": 31,
+            "p50_ms": 108.22854099999999,
+            "p95_ms": 110.038584,
+            "p99_ms": 117.361834,
+            "max_ms": 117.361834
+          },
+          "fps": 10.666666666666666,
+          "dropped": 28,
+          "work": {
+            "samples": 32,
+            "p50_ms": 107.480459,
+            "p95_ms": 109.313167,
+            "max_ms": 109.6495
+          },
+          "redrawn": 0.90625,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "shapes-500",
+            "width": 1600,
+            "height": 1200,
+            "runs": 15,
+            "p50_ms": 101.24620900000001,
+            "p95_ms": 102.187292,
+            "max_ms": 102.187292
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "shapes-2000",
+          "available": true,
+          "frames": {
+            "frames": 14,
+            "intervals": 13,
+            "p50_ms": 219.290792,
+            "p95_ms": 227.78004199999998,
+            "p99_ms": 227.78004199999998,
+            "max_ms": 227.78004199999998
+          },
+          "fps": 4.666666666666667,
+          "dropped": 13,
+          "work": {
+            "samples": 14,
+            "p50_ms": 219.14925,
+            "p95_ms": 225.510708,
+            "max_ms": 225.510708
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "shapes-2000",
+            "width": 1600,
+            "height": 1200,
+            "runs": 8,
+            "p50_ms": 211.904125,
+            "p95_ms": 219.008542,
+            "max_ms": 219.008542
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "shapes-5000",
+          "available": true,
+          "frames": {
+            "frames": 7,
+            "intervals": 6,
+            "p50_ms": 441.351459,
+            "p95_ms": 442.704791,
+            "p99_ms": 442.704791,
+            "max_ms": 442.704791
+          },
+          "fps": 2.3333333333333335,
+          "dropped": 6,
+          "work": {
+            "samples": 7,
+            "p50_ms": 439.05487500000004,
+            "p95_ms": 442.39925,
+            "max_ms": 442.39925
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "shapes-5000",
+            "width": 1600,
+            "height": 1200,
+            "runs": 4,
+            "p50_ms": 427.515125,
+            "p95_ms": 433.73625,
+            "max_ms": 433.73625
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "transparency",
+          "available": true,
+          "frames": {
+            "frames": 6,
+            "intervals": 5,
+            "p50_ms": 499.806541,
+            "p95_ms": 502.68566699999997,
+            "p99_ms": 502.68566699999997,
+            "max_ms": 502.68566699999997
+          },
+          "fps": 2,
+          "dropped": 5,
+          "work": {
+            "samples": 6,
+            "p50_ms": 497.10870800000004,
+            "p95_ms": 501.074333,
+            "max_ms": 501.074333
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "transparency",
+            "width": 1600,
+            "height": 1200,
+            "runs": 4,
+            "p50_ms": 487.61658400000005,
+            "p95_ms": 494.050084,
+            "max_ms": 494.050084
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "gradients",
+          "available": true,
+          "frames": {
+            "frames": 21,
+            "intervals": 20,
+            "p50_ms": 133.43099999999998,
+            "p95_ms": 136.77824999999999,
+            "p99_ms": 137.08525,
+            "max_ms": 137.08525
+          },
+          "fps": 7,
+          "dropped": 20,
+          "work": {
+            "samples": 21,
+            "p50_ms": 133.06225,
+            "p95_ms": 136.247834,
+            "max_ms": 136.52345799999998
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "gradients",
+            "width": 1600,
+            "height": 1200,
+            "runs": 12,
+            "p50_ms": 129.196375,
+            "p95_ms": 131.845875,
+            "max_ms": 131.845875
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "strokes",
+          "available": true,
+          "frames": {
+            "frames": 13,
+            "intervals": 12,
+            "p50_ms": 231.42541599999998,
+            "p95_ms": 236.807583,
+            "p99_ms": 236.807583,
+            "max_ms": 236.807583
+          },
+          "fps": 4.333333333333333,
+          "dropped": 12,
+          "work": {
+            "samples": 13,
+            "p50_ms": 231.31512500000002,
+            "p95_ms": 235.18087500000001,
+            "max_ms": 235.18087500000001
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "strokes",
+            "width": 1600,
+            "height": 1200,
+            "runs": 7,
+            "p50_ms": 225.597125,
+            "p95_ms": 228.680959,
+            "max_ms": 228.680959
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "clip-transform",
+          "available": true,
+          "frames": {
+            "frames": 16,
+            "intervals": 15,
+            "p50_ms": 191.48583299999999,
+            "p95_ms": 220.685292,
+            "p99_ms": 220.685292,
+            "max_ms": 220.685292
+          },
+          "fps": 5.333333333333333,
+          "dropped": 15,
+          "work": {
+            "samples": 16,
+            "p50_ms": 190.239084,
+            "p95_ms": 220.63116699999998,
+            "max_ms": 220.63116699999998
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "clip-transform",
+            "width": 1600,
+            "height": 1200,
+            "runs": 11,
+            "p50_ms": 138.449041,
+            "p95_ms": 166.16329199999998,
+            "max_ms": 166.16329199999998
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "images",
+          "available": true,
+          "frames": {
+            "frames": 26,
+            "intervals": 25,
+            "p50_ms": 118.022208,
+            "p95_ms": 119.566125,
+            "p99_ms": 120.076292,
+            "max_ms": 120.076292
+          },
+          "fps": 8.666666666666666,
+          "dropped": 25,
+          "work": {
+            "samples": 26,
+            "p50_ms": 116.630792,
+            "p95_ms": 119.249792,
+            "max_ms": 119.33675000000001
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "images",
+            "width": 1600,
+            "height": 1200,
+            "runs": 16,
+            "p50_ms": 99.632834,
+            "p95_ms": 103.197375,
+            "max_ms": 103.197375
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "change-two-objects",
+          "available": true,
+          "frames": {
+            "frames": 253,
+            "intervals": 252,
+            "p50_ms": 12.207708,
+            "p95_ms": 20.573583,
+            "p99_ms": 20.848833,
+            "max_ms": 21.448208
+          },
+          "fps": 84.33333333333333,
+          "dropped": 72,
+          "work": {
+            "samples": 253,
+            "p50_ms": 11.919292,
+            "p95_ms": 12.518917,
+            "max_ms": 194.38583400000002
+          },
+          "redrawn": 0.04016391633728592,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "change-two-objects",
+            "width": 1600,
+            "height": 1200,
+            "runs": 9,
+            "p50_ms": 186.713708,
+            "p95_ms": 190.44975,
+            "max_ms": 190.44975
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "change-full-screen",
+          "available": true,
+          "frames": {
+            "frames": 16,
+            "intervals": 15,
+            "p50_ms": 192.319,
+            "p95_ms": 195.106542,
+            "p99_ms": 195.106542,
+            "max_ms": 195.106542
+          },
+          "fps": 5.333333333333333,
+          "dropped": 15,
+          "work": {
+            "samples": 16,
+            "p50_ms": 191.845,
+            "p95_ms": 194.132959,
+            "max_ms": 194.132959
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "change-full-screen",
+            "width": 1600,
+            "height": 1200,
+            "runs": 8,
+            "p50_ms": 186.882458,
+            "p95_ms": 189.725333,
+            "max_ms": 189.725333
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "change-everything",
+          "available": true,
+          "frames": {
+            "frames": 16,
+            "intervals": 15,
+            "p50_ms": 184.935667,
+            "p95_ms": 187.565875,
+            "p99_ms": 187.565875,
+            "max_ms": 187.565875
+          },
+          "fps": 5.333333333333333,
+          "dropped": 15,
+          "work": {
+            "samples": 16,
+            "p50_ms": 184.35333300000002,
+            "p95_ms": 186.26758400000003,
+            "max_ms": 186.26758400000003
+          },
+          "redrawn": 1,
+          "pauses": 0,
+          "offscreen": {
+            "scene": "change-everything",
+            "width": 1600,
+            "height": 1200,
+            "runs": 9,
+            "p50_ms": 179.288959,
+            "p95_ms": 182.573125,
+            "max_ms": 182.573125
+          },
+          "correctness": null,
+          "errors": []
+        },
+        {
+          "name": "vello-gpu-extras",
+          "available": false,
+          "frames": {
+            "frames": 0,
+            "intervals": 0,
+            "p50_ms": null,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "fps": null,
+          "dropped": 0,
+          "work": {
+            "samples": 0,
+            "p50_ms": null,
+            "p95_ms": null,
+            "max_ms": null
+          },
+          "redrawn": null,
+          "pauses": 0,
+          "offscreen": null,
+          "correctness": null,
+          "errors": [
+            "Tessryn's scene format can't express this scene, so the CPU renderer can't draw it"
+          ]
+        }
+      ]
+    },
+    "errors": []
+  }
+}

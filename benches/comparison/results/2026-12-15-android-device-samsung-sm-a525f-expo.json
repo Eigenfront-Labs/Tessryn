@@ -1,0 +1,303 @@
+{
+  "comparison": "B02 framework comparison",
+  "date": "2026-12-15",
+  "framework": "expo",
+  "version": "58.1.3",
+  "versions": {
+    "react_native": "0.88.2",
+    "skia": "2.14.0"
+  },
+  "renderer": "react-native-skia picture recorded on the UI thread each frame",
+  "timing": "Reanimated frame callback intervals on the UI thread; work is recording the Skia picture",
+  "build": "release",
+  "kind": "device",
+  "counts_as_device_evidence": true,
+  "target": "android",
+  "device": {
+    "name": "samsung SM-A525F",
+    "os": "Android 14 (API 34, arm64-v8a)",
+    "adapter": null
+  },
+  "width": 411.42857142857144,
+  "height": 914.2857142857143,
+  "scale": 2.625,
+  "refresh_hz": 60,
+  "scenes": [
+    {
+      "name": "shapes-500",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 181,
+        "intervals": 180,
+        "p50_ms": 16.631,
+        "p95_ms": 16.645,
+        "p99_ms": 16.663,
+        "max_ms": 33.256
+      },
+      "fps": 60.333333333333336,
+      "dropped": 1,
+      "work": {
+        "samples": 181,
+        "p50_ms": 11.122,
+        "p95_ms": 13.632,
+        "max_ms": 14.899
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "shapes-2000",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 58,
+        "intervals": 57,
+        "p50_ms": 49.897,
+        "p95_ms": 66.535,
+        "p99_ms": 66.557,
+        "max_ms": 66.557
+      },
+      "fps": 19.333333333333332,
+      "dropped": 57,
+      "work": {
+        "samples": 58,
+        "p50_ms": 45.591,
+        "p95_ms": 49.332,
+        "max_ms": 50.945
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "shapes-5000",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 24,
+        "intervals": 23,
+        "p50_ms": 133.031,
+        "p95_ms": 133.059,
+        "p99_ms": 149.693,
+        "max_ms": 149.693
+      },
+      "fps": 8,
+      "dropped": 23,
+      "work": {
+        "samples": 24,
+        "p50_ms": 114.882,
+        "p95_ms": 124.459,
+        "max_ms": 134.333
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "transparency",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 168,
+        "intervals": 167,
+        "p50_ms": 16.636,
+        "p95_ms": 16.653,
+        "p99_ms": 16.667,
+        "max_ms": 49.907
+      },
+      "fps": 56,
+      "dropped": 1,
+      "work": {
+        "samples": 168,
+        "p50_ms": 10.737,
+        "p95_ms": 13.891,
+        "max_ms": 46.305
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "gradients",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 150,
+        "intervals": 149,
+        "p50_ms": 16.638,
+        "p95_ms": 33.278,
+        "p99_ms": 33.283,
+        "max_ms": 33.283
+      },
+      "fps": 50,
+      "dropped": 28,
+      "work": {
+        "samples": 150,
+        "p50_ms": 13.615,
+        "p95_ms": 15.848,
+        "max_ms": 20.79
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "strokes",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 181,
+        "intervals": 180,
+        "p50_ms": 16.631,
+        "p95_ms": 16.648,
+        "p99_ms": 16.667,
+        "max_ms": 16.673
+      },
+      "fps": 60.333333333333336,
+      "dropped": 0,
+      "work": {
+        "samples": 181,
+        "p50_ms": 10.561,
+        "p95_ms": 14.052,
+        "max_ms": 15.58
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "clip-transform",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 174,
+        "intervals": 173,
+        "p50_ms": 16.631,
+        "p95_ms": 16.65,
+        "p99_ms": 33.268,
+        "max_ms": 49.887
+      },
+      "fps": 58,
+      "dropped": 5,
+      "work": {
+        "samples": 174,
+        "p50_ms": 11.342,
+        "p95_ms": 16.283,
+        "max_ms": 38.761
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "images",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 180,
+        "intervals": 179,
+        "p50_ms": 16.632,
+        "p95_ms": 16.668,
+        "p99_ms": 16.691,
+        "max_ms": 16.709
+      },
+      "fps": 60,
+      "dropped": 0,
+      "work": {
+        "samples": 180,
+        "p50_ms": 5.689,
+        "p95_ms": 9.587,
+        "max_ms": 29.136
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "change-two-objects",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 62,
+        "intervals": 61,
+        "p50_ms": 49.883,
+        "p95_ms": 83.165,
+        "p99_ms": 166.275,
+        "max_ms": 166.275
+      },
+      "fps": 20.666666666666668,
+      "dropped": 61,
+      "work": {
+        "samples": 62,
+        "p50_ms": 35.563,
+        "p95_ms": 71.322,
+        "max_ms": 155.645
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "change-full-screen",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 55,
+        "intervals": 54,
+        "p50_ms": 49.89,
+        "p95_ms": 133.019,
+        "p99_ms": 149.756,
+        "max_ms": 149.756
+      },
+      "fps": 18.333333333333332,
+      "dropped": 54,
+      "work": {
+        "samples": 55,
+        "p50_ms": 38.514,
+        "p95_ms": 108.247,
+        "max_ms": 129.511
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "change-everything",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 70,
+        "intervals": 69,
+        "p50_ms": 49.882,
+        "p95_ms": 49.932,
+        "p99_ms": 49.962,
+        "max_ms": 49.962
+      },
+      "fps": 23.333333333333332,
+      "dropped": 69,
+      "work": {
+        "samples": 70,
+        "p50_ms": 35.944,
+        "p95_ms": 41.932,
+        "max_ms": 46.235
+      },
+      "pauses": 0,
+      "errors": []
+    },
+    {
+      "name": "vello-gpu-extras",
+      "available": true,
+      "partial": false,
+      "frames": {
+        "frames": 44,
+        "intervals": 43,
+        "p50_ms": 66.525,
+        "p95_ms": 83.173,
+        "p99_ms": 99.68,
+        "max_ms": 99.68
+      },
+      "fps": 14.666666666666666,
+      "dropped": 43,
+      "work": {
+        "samples": 44,
+        "p50_ms": 6.093,
+        "p95_ms": 10.905,
+        "max_ms": 16.601
+      },
+      "pauses": 0,
+      "errors": []
+    }
+  ]
+}

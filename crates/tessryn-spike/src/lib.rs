@@ -7,9 +7,17 @@
 //! spike, not the B07 renderer: it never ships in apps.
 
 pub mod app;
+pub mod cpu_gpu;
+pub mod extras;
+pub mod features;
 pub mod golden;
 pub mod gpu;
 pub mod report;
+pub mod stress;
+pub mod strips;
+pub mod strips_gpu;
+pub mod vello_gpu;
+pub mod vello_scene;
 
 #[cfg(test)]
 mod report_tests;
