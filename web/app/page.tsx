@@ -3,14 +3,15 @@ import Hero from "../components/home/Hero";
 import DevFlow from "../components/home/DevFlow";
 import RuntimePhases from "../components/home/RuntimePhases";
 import TasksPhone from "../components/home/TasksPhone";
+import ProvenByTests from "../components/home/ProvenByTests";
 import { Accent, Body, Button, Card, CardTitle, Chip, Eyebrow, Fineprint, Grid, H2, Lead, Section, Wrap } from "../components/ui";
 import { getStatus } from "../lib/status";
 
 const PILLARS = [
-  ["01", "One language, top to bottom", "Screens, state and business logic share one Rust codebase. No JavaScript bridge or VM in the core UI path.", "Shared Rust core"],
-  ["02", "Work only when needed", "Phase-aware invalidation: a colour change repaints without re-running layout. Idle screens request no frames.", "Gates M2 · M9"],
-  ["03", "Facts for agents", "A registry generated from compiled types, stable diagnostic codes and a semantic inspector, all behind a JSON CLI.", "Gates M6 · M7"],
-  ["04", "No AI in your release", "Agent tooling is a development plane. Release apps run offline with no inspector, MCP or LLM dependency.", "Gate M10"],
+  ["01", "No bridge to your Rust core", "If your sync engine, crypto or database is already Rust, the UI is the same program: same types, same debugger, no FFI layer to keep in step.", "Shared Rust core"],
+  ["02", "Tested the way people use it", "UI tests drive the real runtime on a virtual clock, find controls by role and label, and replay exactly. No device needed.", "Gates M7 · M8"],
+  ["03", "Agents checked, not trusted", "Agents read a registry built from compiled types and stable diagnostic codes, and an independent verifier decides whether their change passed.", "Gates M6 · M8"],
+  ["04", "Steady on modest phones", "A colour change repaints without re-running layout, idle screens request no frames, and there is no garbage collector. A design goal, not yet measured.", "Gates M2 · M9"],
 ] as const;
 
 export default function Home() {
@@ -32,7 +33,8 @@ export default function Home() {
       <Section>
         <Wrap>
           <Eyebrow>Different by design</Eyebrow>
-          <H2>Rust UI isn&apos;t new.<br /><Accent>The combination is the bet.</Accent></H2>
+          <H2>Not a faster Flutter.<br /><Accent>A different promise.</Accent></H2>
+          <Lead className="mt-4">Flutter and Expo are mature and fast enough for most apps. Tessryn is for teams who need what they can&apos;t offer by design.</Lead>
           <Grid className="mt-12">
             {PILLARS.map(([n, title, body, foot]) => (
               <Card key={n} data-perch className="flex min-h-60 flex-col gap-3.5">
@@ -44,11 +46,13 @@ export default function Home() {
             ))}
           </Grid>
           <Body className="mt-7">
-            Makepad, Xilem, Repose and others explore similar ideas. Tessryn will publish comparisons — including the ones it loses.{" "}
-            <Link href="/why/">How it compares</Link>
+            Pick Flutter or Expo if you need to ship this year, want a large plugin ecosystem, or your team doesn&apos;t write Rust. Tessryn will publish its comparisons, including the ones it loses.{" "}
+            <Link href="/why/#choose">When to choose what</Link>
           </Body>
         </Wrap>
       </Section>
+
+      <ProvenByTests gate={status.gates.find((g) => g.id === "M7")} />
 
       <section className="pb-28" id="flow">
         <Wrap>

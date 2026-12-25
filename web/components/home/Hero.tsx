@@ -84,8 +84,8 @@ export default function Hero({ phase }: { phase: string }) {
           In development — follow the build
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </Link>
-        <Display>Native apps in Rust.<br /><Accent>Built for agents.</Accent></Display>
-        <Lead>Tessryn is an open-source framework for Android and iOS. Write the UI and the logic once in Rust, draw it on the GPU, and give coding agents real facts to work from: what exists, what&apos;s on screen, and whether the change passed.</Lead>
+        <Display>Native apps in Rust.<br /><Accent>Proven by tests.</Accent></Display>
+        <Lead>Tessryn is an open-source framework for Android and iOS. Write the UI and the logic once in Rust, with no bridge to your core. Every screen can be tested the way a person uses it, without a phone, and every change a coding agent makes is checked by tests it can&apos;t edit.</Lead>
         <div className="flex flex-wrap gap-3">
           <Button href="/docs/">Read the docs <Arrow /></Button>
           <Button href="https://github.com/Eigenfront-Labs/Tessryn" variant="ghost">Star on GitHub</Button>
